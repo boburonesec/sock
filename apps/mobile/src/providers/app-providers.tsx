@@ -1,24 +1,12 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { focusManager, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
+import { AppState } from "react-native";
 
-import { ApiError } from "@/lib/api/errors";
+import { mobileQueryClient } from "@/providers/query-cache";
 import { LoadingScreen } from "@/shared/ui/loading-screen";
 import { useAuthStore } from "@/stores/auth-store";
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      // 4xx (not linked, no permission) will not change on retry; only retry
-      // transient network/5xx failures once.
-      retry: (failureCount, error) =>
-        failureCount < 1 && !(error instanceof ApiError && error.status >= 400 && error.status < 500),
-      staleTime: 30_000,
-    },
-    mutations: {
-      retry: false,
-    },
-  },
-});
+export { clearMobileQueryCache } from "@/providers/query-cache";
 
 export function AppProviders({ children }: { children: ReactNode }) {
   const initializeSession = useAuthStore((state) => state.initializeSession);
@@ -34,14 +22,21 @@ export function AppProviders({ children }: { children: ReactNode }) {
     void initializeSession();
   }, [hasStarted, initializeSession]);
 
+  useEffect(() => {
+    const listener = AppState.addEventListener("change", (state) => {
+      focusManager.setFocused(state === "active");
+      if (state === "active" && useAuthStore.getState().isAuthenticated) {
+        // Revalidate actual access on resume. Transient failures retain PR 01 state.
+        void useAuthStore.getState().loadMe().catch(() => undefined);
+      }
+    });
+    return () => listener.remove();
+  }, []);
+
   return (
-    <QueryClientProvider client={queryClient}>
+    <QueryClientProvider client={mobileQueryClient}>
       {hasLoadedSession ? children : <LoadingScreen label="Paypoq Mobile yuklanmoqda" />}
     </QueryClientProvider>
   );
-}
-
-export function clearMobileQueryCache() {
-  queryClient.clear();
 }
 

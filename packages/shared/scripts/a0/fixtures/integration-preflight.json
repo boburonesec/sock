@@ -1,0 +1,18 @@
+{
+  "status": "REQUIRES_DB_EVIDENCE",
+  "executed": false,
+  "requiresExplicitDatabaseAuthorization": true,
+  "defaultConnection": null,
+  "requirements": [
+    "Use a separately authorized isolated disposable database; never shared demo or production",
+    "Read actual RolePermission/UserRole/UserFactoryAccess rows; default fixtures do not supply missing tenant evidence",
+    "Compare current/target allowed operations, row sets and disclosed fields for real role combinations",
+    "Validate PostgreSQL CAS/row locks, foreign keys and transaction rollback using real database integration tests",
+    "Create and own disposable fixture lifecycle; run twice and clean up through supported interfaces",
+    "Record PASS/FAIL/BLOCKED/NOT RUN, actual environment and approved snapshot; do not convert offline unit PASS into integration PASS"
+  ],
+  "readOnlyEvidenceQueries": [
+    "SELECT r.id, r.name, r.\"deletedAt\", p.key FROM \"Role\" r LEFT JOIN \"RolePermission\" rp ON rp.\"roleId\" = r.id AND rp.\"tenantId\" = r.\"tenantId\" LEFT JOIN \"Permission\" p ON p.id = rp.\"permissionId\" WHERE r.\"tenantId\" = $1 ORDER BY r.id, p.key",
+    "SELECT u.id, u.status, ur.\"roleId\", ufa.\"factoryId\" FROM \"User\" u LEFT JOIN \"UserRole\" ur ON ur.\"userId\" = u.id AND ur.\"tenantId\" = u.\"tenantId\" LEFT JOIN \"UserFactoryAccess\" ufa ON ufa.\"userId\" = u.id AND ufa.\"tenantId\" = u.\"tenantId\" WHERE u.\"tenantId\" = $1 ORDER BY u.id, ur.\"roleId\", ufa.\"factoryId\""
+  ]
+}

@@ -26,7 +26,7 @@ const ALL_TABLES = [...compat.ESSENTIAL_TABLES, 'Employee'];
 const EXPECTED = ['20260101000000_a', '20260102000000_b'];
 const applied = (name) => ({ migration_name: name, finished: true, rolled_back: false });
 
-function fakeClient({ tables = ALL_TABLES, history = EXPECTED.map(applied), fail = false, hang = false } = {}) {
+function fakeClient({ tables = ALL_TABLES, history = EXPECTED.map(applied), modes = [], fail = false, hang = false } = {}) {
   return {
     async $queryRaw(strings) {
       if (hang) return new Promise(() => {});
@@ -34,6 +34,7 @@ function fakeClient({ tables = ALL_TABLES, history = EXPECTED.map(applied), fail
       const sql = strings.join('?');
       if (sql.includes('information_schema')) return tables.map((table_name) => ({ table_name }));
       if (sql.includes('_prisma_migrations')) return history;
+      if (sql.includes('authorizationMode')) return modes;
       throw new Error(`unexpected query: ${sql}`);
     },
   };
@@ -44,6 +45,11 @@ const run = (options, expected = EXPECTED) => compat.checkSchemaCompatibility(fa
 // --- Shared compatibility check -------------------------------------------
 await check('fully migrated schema is compatible', async () => {
   assert.deepEqual(await run(), { ok: true });
+});
+
+await check('A2 binary refuses ENFORCED tenant mode', async () => {
+  assert.deepEqual(await run({ modes: [{ id: 'opaque-tenant' }] }),
+    { ok: false, reason: 'unsupported-auth-mode', names: [] });
 });
 
 await check('database ahead of the build is compatible (app-only rollback)', async () => {
@@ -140,7 +146,7 @@ await check('production + compatible schema: startup proceeds silently', async (
   assert.equal(warnings.length, 0);
 });
 
-for (const reason of ['pending-migrations', 'failed-migrations', 'essential-tables-missing', 'database-unreachable', 'migrations-directory-missing']) {
+for (const reason of ['pending-migrations', 'failed-migrations', 'essential-tables-missing', 'database-unreachable', 'migrations-directory-missing', 'unsupported-auth-mode']) {
   await check(`production + ${reason}: startup throws StartupSchemaError`, async () => {
     const { warnings, error } = await gate('production', Promise.resolve({ ok: false, reason, names: ['x'] }));
     assert.ok(error instanceof StartupSchemaError, `expected StartupSchemaError, got ${error}`);

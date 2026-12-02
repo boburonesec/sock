@@ -1,0 +1,669 @@
+{
+  "types": [
+    {
+      "source": "apps/api/src/modules/attendance/attendance.types.ts",
+      "name": "AttendanceStatus",
+      "declaration": "export type AttendanceStatus = 'COMPLETE' | 'OPEN' | 'MISSING_CHECK_OUT';"
+    },
+    {
+      "source": "apps/api/src/modules/attendance/attendance.types.ts",
+      "name": "AttendanceOverviewResponse",
+      "declaration": "export interface AttendanceOverviewResponse {\n    data: {\n        month: string;\n        integration: {\n            status: 'WAITING_FOR_TRUNKET';\n            message: string;\n        };\n        totals: {\n            activeEmployees: string;\n            attendedDays: string;\n            completedDays: string;\n            missingCheckoutDays: string;\n            openDays: string;\n        };\n        employees: Array<{\n            employeeId: string;\n            employeeName: string;\n            shiftCode: 'DAY' | 'NIGHT' | null;\n            shiftName: string | null;\n            attendedDays: string;\n            completedDays: string;\n            missingCheckoutDays: string;\n            openDays: string;\n        }>;\n        records: Array<{\n            id: string;\n            workDate: string;\n            checkInAt: Date;\n            checkOutAt: Date | null;\n            durationMinutes: number | null;\n            status: AttendanceStatus;\n            employee: {\n                id: string;\n                name: string;\n            };\n            shift: {\n                id: string;\n                code: 'DAY' | 'NIGHT';\n                name: string;\n                startTime: string;\n                endTime: string;\n            };\n        }>;\n    };\n}"
+    },
+    {
+      "source": "apps/api/src/modules/dashboard/dashboard.types.ts",
+      "name": "HealthStatus",
+      "declaration": "export type HealthStatus = 'GOOD' | 'WARNING' | 'CRITICAL';"
+    },
+    {
+      "source": "apps/api/src/modules/dashboard/dashboard.types.ts",
+      "name": "AttentionPriority",
+      "declaration": "export type AttentionPriority = 'LOW' | 'MEDIUM' | 'HIGH';"
+    },
+    {
+      "source": "apps/api/src/modules/dashboard/dashboard.types.ts",
+      "name": "RecentActivityType",
+      "declaration": "export type RecentActivityType = 'ORDER' | 'EXPENSE';"
+    },
+    {
+      "source": "apps/api/src/modules/dashboard/dashboard.types.ts",
+      "name": "FactoryTvStageStatus",
+      "declaration": "export type FactoryTvStageStatus = 'NORMAL' | 'ATTENTION' | 'HIGH';"
+    },
+    {
+      "source": "apps/api/src/modules/dashboard/dashboard.types.ts",
+      "name": "FactoryTvAlertTone",
+      "declaration": "export type FactoryTvAlertTone = 'INFO' | 'WARNING' | 'CRITICAL';"
+    },
+    {
+      "source": "apps/api/src/modules/dashboard/dashboard.types.ts",
+      "name": "ExecutiveSummaryResponse",
+      "declaration": "export interface ExecutiveSummaryResponse {\n    data: {\n        kpis: {\n            monthlySales: string;\n            monthlyExpenses: string;\n            totalClientDebt: string;\n            totalSupplierDebt: string;\n            activeEmployees: string;\n            activeOrders: string;\n            totalProducts: string;\n            lowStockMaterials: string;\n        };\n        businessHealth: {\n            production: HealthStatus;\n            warehouse: HealthStatus;\n            sales: HealthStatus;\n            finance: HealthStatus;\n        };\n        topProducts: ExecutiveTopProductResponse[];\n        topClients: ExecutiveTopClientResponse[];\n        attentionItems: ExecutiveAttentionItemResponse[];\n        recentActivity: ExecutiveRecentActivityResponse[];\n    };\n}"
+    },
+    {
+      "source": "apps/api/src/modules/dashboard/dashboard.types.ts",
+      "name": "ExecutiveTopProductResponse",
+      "declaration": "export interface ExecutiveTopProductResponse {\n    productVariantId: string;\n    productName: string;\n    colorName: string;\n    materialName: string;\n    seasonName: string;\n    quantity: string;\n    value: string;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/dashboard/dashboard.types.ts",
+      "name": "ExecutiveTopClientResponse",
+      "declaration": "export interface ExecutiveTopClientResponse {\n    clientId: string;\n    clientName: string;\n    totalOrders: string;\n    totalPaid: string;\n    debt: string;\n    debtStatus: HealthStatus;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/dashboard/dashboard.types.ts",
+      "name": "ExecutiveAttentionItemResponse",
+      "declaration": "export interface ExecutiveAttentionItemResponse {\n    id: string;\n    type: string;\n    title: string;\n    description: string;\n    priority: AttentionPriority;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/dashboard/dashboard.types.ts",
+      "name": "ExecutiveRecentActivityResponse",
+      "declaration": "export interface ExecutiveRecentActivityResponse {\n    id: string;\n    type: RecentActivityType;\n    title: string;\n    description: string;\n    occurredAt: Date;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/dashboard/dashboard.types.ts",
+      "name": "FactoryTvSummaryResponse",
+      "declaration": "export interface FactoryTvSummaryResponse {\n    data: {\n        factoryName: string;\n        currentDateLabel: string;\n        shiftLabel: string;\n        kpis: {\n            todayProduction: string;\n            totalInProgress: string;\n            finishedProductQuantity: string;\n            activeWorkers: string;\n        };\n        stageTotals: FactoryTvStageTotalResponse[];\n        topWorkers: FactoryTvWorkerResponse[];\n        alerts: FactoryTvAlertResponse[];\n    };\n}"
+    },
+    {
+      "source": "apps/api/src/modules/dashboard/dashboard.types.ts",
+      "name": "FactoryTvStageTotalResponse",
+      "declaration": "export interface FactoryTvStageTotalResponse {\n    stageId: string;\n    stageName: string;\n    sortOrder: number;\n    quantity: string;\n    status: FactoryTvStageStatus;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/dashboard/dashboard.types.ts",
+      "name": "FactoryTvWorkerResponse",
+      "declaration": "export interface FactoryTvWorkerResponse {\n    rank: string;\n    employeeId: string;\n    employeeName: string;\n    stageName: string;\n    quantity: string;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/dashboard/dashboard.types.ts",
+      "name": "FactoryTvAlertResponse",
+      "declaration": "export interface FactoryTvAlertResponse {\n    id: string;\n    title: string;\n    description: string;\n    tone: FactoryTvAlertTone;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/employee/employee.types.ts",
+      "name": "CollectionResponse",
+      "declaration": "export interface CollectionResponse<T> {\n    data: T[];\n}"
+    },
+    {
+      "source": "apps/api/src/modules/employee/employee.types.ts",
+      "name": "SingleResponse",
+      "declaration": "export interface SingleResponse<T> {\n    data: T;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/employee/employee.types.ts",
+      "name": "EmployeeStageResponse",
+      "declaration": "export interface EmployeeStageResponse {\n    id: string;\n    name: string;\n    sortOrder: number;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/employee/employee.types.ts",
+      "name": "EmployeeResponse",
+      "declaration": "export interface EmployeeResponse {\n    id: string;\n    name: string;\n    status: string;\n    jobRole: 'STAGE_WORKER' | 'MECHANIC' | 'MACHINE_OPERATOR';\n    workProfile: 'STAGE_WORKER' | 'MACHINE_OPERATOR' | 'MECHANIC' | 'MECHANIC_MASTER' | 'STAFF';\n    compensationType: 'PIECE_RATE' | 'SALARIED';\n    account: {\n        id: string;\n        email: string;\n        roleNames: string[];\n    } | null;\n    salaryAgreement: {\n        id: string;\n        monthlyAmount: string;\n        effectiveFrom: Date;\n        effectiveTo: Date | null;\n    } | null;\n    stages: EmployeeStageResponse[];\n    workShift: {\n        id: string;\n        code: 'DAY' | 'NIGHT';\n        name: string;\n        startMinute: number;\n        endMinute: number;\n        premiumPerPiece: string;\n    } | null;\n    createdAt: Date;\n    updatedAt: Date;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/finance/finance.types.ts",
+      "name": "CollectionResponse",
+      "declaration": "export interface CollectionResponse<T> {\n    data: T[];\n}"
+    },
+    {
+      "source": "apps/api/src/modules/finance/finance.types.ts",
+      "name": "ExpensesCollectionResponse",
+      "declaration": "export interface ExpensesCollectionResponse extends CollectionResponse<ExpenseResponse> {\n    totalPaidAmount: string;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/finance/finance.types.ts",
+      "name": "SingleResponse",
+      "declaration": "export interface SingleResponse<T> {\n    data: T;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/finance/finance.types.ts",
+      "name": "NamedReferenceResponse",
+      "declaration": "export interface NamedReferenceResponse {\n    id: string;\n    name: string;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/finance/finance.types.ts",
+      "name": "UserReferenceResponse",
+      "declaration": "export interface UserReferenceResponse extends NamedReferenceResponse {\n}"
+    },
+    {
+      "source": "apps/api/src/modules/finance/finance.types.ts",
+      "name": "ExpenseResponse",
+      "declaration": "export interface ExpenseResponse {\n    id: string;\n    amount: string;\n    reason: string;\n    status: string;\n    requestedAt: Date;\n    approvedAt: Date | null;\n    paidAt: Date | null;\n    cancelledAt: Date | null;\n    createdAt: Date;\n    updatedAt: Date;\n    category: NamedReferenceResponse;\n    requestedBy: UserReferenceResponse | null;\n    approvedBy: UserReferenceResponse | null;\n    paidBy: UserReferenceResponse | null;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/finance/finance.types.ts",
+      "name": "AdvanceResponse",
+      "declaration": "export interface AdvanceResponse {\n    id: string;\n    amount: string;\n    reason: string;\n    status: string;\n    requestedAt: Date;\n    approvedAt: Date | null;\n    paidAt: Date | null;\n    cancelledAt: Date | null;\n    createdAt: Date;\n    updatedAt: Date;\n    employee: {\n        id: string;\n        name: string;\n        status: string;\n    };\n    payrollPeriod: {\n        id: string;\n        month: Date;\n        status: string;\n    } | null;\n    requestedBy: UserReferenceResponse | null;\n    approvedBy: UserReferenceResponse | null;\n    paidBy: UserReferenceResponse | null;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/finance/finance.types.ts",
+      "name": "PayrollPeriodResponse",
+      "declaration": "export interface PayrollPeriodResponse {\n    id: string;\n    month: Date;\n    status: string;\n    totalWorkedAmount: string;\n    totalBonusAmount: string;\n    totalPenaltyAmount: string;\n    totalAdvanceAmount: string;\n    totalFinalAmount: string;\n    totalPaidAmount: string;\n    totalRemainingAmount: string;\n    calculatedAt: Date | null;\n    closedAt: Date | null;\n    calculationRevision: number;\n    approvedRevision: number | null;\n    approvedByUserId: string | null;\n    approvedAt: Date | null;\n    createdAt: Date;\n    updatedAt: Date;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/finance/finance.types.ts",
+      "name": "PayrollItemResponse",
+      "declaration": "export interface PayrollItemResponse {\n    id: string;\n    workedAmount: string;\n    bonusAmount: string;\n    penaltyAmount: string;\n    advanceAmount: string;\n    finalAmount: string;\n    paidAmount: string;\n    remainingAmount: string;\n    status: string;\n    calculationSnapshot: unknown | null;\n    createdAt: Date;\n    updatedAt: Date;\n    employee: {\n        id: string;\n        name: string;\n        status: string;\n    };\n}"
+    },
+    {
+      "source": "apps/api/src/modules/finance/finance.types.ts",
+      "name": "PayrollEmployeeResponse",
+      "declaration": "export interface PayrollEmployeeResponse {\n    id: string;\n    name: string;\n    status: string;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/finance/finance.types.ts",
+      "name": "PayrollPaymentResponse",
+      "declaration": "export interface PayrollPaymentResponse {\n    id: string;\n    amount: string;\n    method: string;\n    paidAt: Date;\n    note: string | null;\n    createdAt: Date;\n    payrollItem: {\n        id: string;\n        employee: {\n            id: string;\n            name: string;\n            status: string;\n        };\n    };\n    paidBy: UserReferenceResponse | null;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/finance/finance.types.ts",
+      "name": "FinanceSummaryResponse",
+      "declaration": "export interface FinanceSummaryResponse {\n    data: {\n        kpis: {\n            monthlyExpenses: string;\n            pendingExpenses: string;\n            pendingAdvances: string;\n            payrollRemaining: string;\n        };\n        recentExpenses: ExpenseResponse[];\n        recentAdvances: AdvanceResponse[];\n        payrollPeriods: PayrollPeriodResponse[];\n    };\n}"
+    },
+    {
+      "source": "apps/api/src/modules/identity/auth/auth.types.ts",
+      "name": "AuthenticatedUserResponse",
+      "declaration": "export interface AuthenticatedUserResponse {\n    id: string;\n    name: string;\n    email: string;\n    status: string;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/identity/auth/auth.types.ts",
+      "name": "AccessibleFactoryResponse",
+      "declaration": "export interface AccessibleFactoryResponse {\n    id: string;\n    name: string;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/identity/auth/auth.types.ts",
+      "name": "AuthMeResponse",
+      "declaration": "export interface AuthMeResponse {\n    data: {\n        user: AuthenticatedUserResponse;\n        tenantId: string;\n        branchMode: 'SINGLE' | 'MULTI';\n        activeFactoryId: string | null;\n        accessibleFactories: AccessibleFactoryResponse[];\n        roles: string[];\n        permissions: string[];\n        accessV2?: {\n            schemaVersion: 2;\n            authorizationRevision: string;\n            mode: 'LEGACY' | 'SHADOW';\n            activeFactoryId: string | null;\n            roles: {\n                id: string;\n                name: string;\n            }[];\n            capabilities: string[];\n            scopeSummary: {\n                partial: boolean;\n                kinds: string[];\n            };\n            minimumClientContract: 2;\n        };\n    };\n}"
+    },
+    {
+      "source": "apps/api/src/modules/identity/auth/auth.types.ts",
+      "name": "AuthLoginResponse",
+      "declaration": "export interface AuthLoginResponse extends AuthMeResponse {\n    data: AuthMeResponse['data'] & {\n        accessToken: string;\n        accessTokenExpiresInSeconds: number;\n    };\n}"
+    },
+    {
+      "source": "apps/api/src/modules/identity/auth/auth.types.ts",
+      "name": "JwtAccessPayload",
+      "declaration": "export interface JwtAccessPayload {\n    sub: string;\n    tenantId: string;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/identity/auth/auth.types.ts",
+      "name": "AuthSessionResult",
+      "declaration": "export interface AuthSessionResult {\n    accessToken: string;\n    refreshToken: string;\n    context: RequestContext;\n    me: AuthMeResponse['data'];\n}"
+    },
+    {
+      "source": "apps/api/src/modules/identity/platform-auth/platform-auth.types.ts",
+      "name": "PlatformAdminContext",
+      "declaration": "export interface PlatformAdminContext {\n    platformAdminId: string;\n    email: string;\n    name: string;\n    status: string;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/identity/platform-auth/platform-auth.types.ts",
+      "name": "RequestWithPlatformAdmin",
+      "declaration": "export interface RequestWithPlatformAdmin {\n    platformAdminContext?: PlatformAdminContext;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/identity/platform-auth/platform-auth.types.ts",
+      "name": "PlatformJwtAccessPayload",
+      "declaration": "export interface PlatformJwtAccessPayload {\n    sub: string;\n    type: 'platform';\n}"
+    },
+    {
+      "source": "apps/api/src/modules/identity/platform-auth/platform-auth.types.ts",
+      "name": "PlatformAuthSessionResult",
+      "declaration": "export interface PlatformAuthSessionResult {\n    accessToken: string;\n    refreshToken: string;\n    me: PlatformAdminContext;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/identity/request-context/request-context.types.ts",
+      "name": "RequestContext",
+      "declaration": "export interface RequestContext {\n    userId: string;\n    tenantId: string;\n    branchMode: 'SINGLE' | 'MULTI';\n    activeFactoryId: string | null;\n    accessibleFactoryIds: string[];\n    roles: string[];\n    permissions: string[];\n    authorizationMode?: 'LEGACY' | 'SHADOW';\n    authorizationRevision?: string;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/identity/request-context/request-context.types.ts",
+      "name": "RequestWithContext",
+      "declaration": "export interface RequestWithContext {\n    requestContext?: RequestContext;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/mobile/mobile-employee.types.ts",
+      "name": "MobileEmployeeMeResponse",
+      "declaration": "export interface MobileEmployeeMeResponse {\n    data: {\n        employee: {\n            id: string;\n            name: string;\n            status: string;\n            createdAt: Date;\n            updatedAt: Date;\n        };\n        factory: {\n            id: string;\n            name: string;\n        };\n        tenant: {\n            id: string;\n            name: string;\n        };\n        user: {\n            id: string;\n            name: string;\n            email: string;\n            status: string;\n        };\n    };\n}"
+    },
+    {
+      "source": "apps/api/src/modules/mobile/mobile-employee.types.ts",
+      "name": "MobileEmployeeActivitiesResponse",
+      "declaration": "export interface MobileEmployeeActivitiesResponse {\n    data: Array<{\n        id: string;\n        quantity: number;\n        salaryRateAmount: string;\n        activityDate: Date;\n        stage: {\n            id: string;\n            name: string;\n            sortOrder: number;\n        };\n        productVariant: {\n            id: string;\n            label: string;\n            product: {\n                id: string;\n                name: string;\n                code: string | null;\n            };\n            color: {\n                id: string;\n                name: string;\n                code: string | null;\n            };\n            material: {\n                id: string;\n                name: string;\n                code: string | null;\n            };\n            season: {\n                id: string;\n                name: string;\n                code: string | null;\n            };\n        };\n    }>;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/mobile/mobile-employee.types.ts",
+      "name": "MobileEmployeePayrollResponse",
+      "declaration": "export interface MobileEmployeePayrollResponse {\n    data: Array<{\n        id: string;\n        month: Date;\n        payrollPeriodStatus: string;\n        status: string;\n        workedAmount: string;\n        bonusAmount: string;\n        penaltyAmount: string;\n        advanceAmount: string;\n        finalAmount: string;\n        paidAmount: string;\n        remainingAmount: string;\n        createdAt: Date;\n        updatedAt: Date;\n    }>;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/mobile/mobile-employee.types.ts",
+      "name": "MobileEmployeeAdvancesResponse",
+      "declaration": "export interface MobileEmployeeAdvancesResponse {\n    data: Array<{\n        id: string;\n        amount: string;\n        reason: string;\n        status: string;\n        requestedAt: Date;\n        approvedAt: Date | null;\n        paidAt: Date | null;\n        cancelledAt: Date | null;\n        payrollPeriod: {\n            id: string;\n            month: Date;\n            status: string;\n        } | null;\n    }>;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/product/product.types.ts",
+      "name": "MasterDataItemResponse",
+      "declaration": "export interface MasterDataItemResponse {\n    id: string;\n    name: string;\n    code: string | null;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/product/product.types.ts",
+      "name": "ProductionStageResponse",
+      "declaration": "export interface ProductionStageResponse {\n    id: string;\n    name: string;\n    sortOrder: number;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/product/product.types.ts",
+      "name": "ProductReferenceResponse",
+      "declaration": "export interface ProductReferenceResponse {\n    id: string;\n    name: string;\n    code: string | null;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/product/product.types.ts",
+      "name": "ProductVariantResponse",
+      "declaration": "export interface ProductVariantResponse {\n    id: string;\n    product: ProductReferenceResponse;\n    color: MasterDataItemResponse;\n    material: MasterDataItemResponse;\n    season: MasterDataItemResponse;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/product/product.types.ts",
+      "name": "ProductResponse",
+      "declaration": "export interface ProductResponse extends ProductReferenceResponse {\n    variants: ProductVariantResponse[];\n}"
+    },
+    {
+      "source": "apps/api/src/modules/product/product.types.ts",
+      "name": "ProductPriceResponse",
+      "declaration": "export interface ProductPriceResponse {\n    id: string;\n    productId: string;\n    productVariantId: string | null;\n    amount: string;\n    effectiveFrom: Date;\n    effectiveTo: Date | null;\n    createdAt: Date;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/product/product.types.ts",
+      "name": "CollectionResponse",
+      "declaration": "export interface CollectionResponse<T> {\n    data: T[];\n}"
+    },
+    {
+      "source": "apps/api/src/modules/product/product.types.ts",
+      "name": "SingleResponse",
+      "declaration": "export interface SingleResponse<T> {\n    data: T;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/production/production.types.ts",
+      "name": "CollectionResponse",
+      "declaration": "export interface CollectionResponse<T> {\n    data: T[];\n}"
+    },
+    {
+      "source": "apps/api/src/modules/production/production.types.ts",
+      "name": "ProductVariantReferenceResponse",
+      "declaration": "export interface ProductVariantReferenceResponse {\n    id: string;\n    product: {\n        id: string;\n        name: string;\n        code: string | null;\n    };\n    color: {\n        id: string;\n        name: string;\n        code: string | null;\n    };\n    material: {\n        id: string;\n        name: string;\n        code: string | null;\n    };\n    season: {\n        id: string;\n        name: string;\n        code: string | null;\n    };\n}"
+    },
+    {
+      "source": "apps/api/src/modules/production/production.types.ts",
+      "name": "ProductionStageReferenceResponse",
+      "declaration": "export interface ProductionStageReferenceResponse {\n    id: string;\n    name: string;\n    sortOrder: number;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/production/production.types.ts",
+      "name": "EmployeeReferenceResponse",
+      "declaration": "export interface EmployeeReferenceResponse {\n    id: string;\n    name: string;\n    status: 'ACTIVE' | 'INACTIVE';\n    jobRole?: 'STAGE_WORKER' | 'MECHANIC' | 'MACHINE_OPERATOR';\n}"
+    },
+    {
+      "source": "apps/api/src/modules/production/production.types.ts",
+      "name": "BatchEmployeeReferenceResponse",
+      "declaration": "export interface BatchEmployeeReferenceResponse {\n    id: string;\n    name: string;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/production/production.types.ts",
+      "name": "UserReferenceResponse",
+      "declaration": "export interface UserReferenceResponse {\n    id: string;\n    name: string;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/production/production.types.ts",
+      "name": "StageInventoryResponse",
+      "declaration": "export interface StageInventoryResponse {\n    id: string;\n    quantity: number;\n    stage: ProductionStageReferenceResponse;\n    productVariant: ProductVariantReferenceResponse;\n    updatedAt: Date;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/production/production.types.ts",
+      "name": "ProductionBatchResponse",
+      "declaration": "export interface ProductionBatchResponse {\n    id: string;\n    quantity: number;\n    createdAt: Date;\n    productVariant: ProductVariantReferenceResponse;\n    createdBy: UserReferenceResponse;\n    mechanic: BatchEmployeeReferenceResponse | null;\n    machineOperator: BatchEmployeeReferenceResponse | null;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/production/production.types.ts",
+      "name": "StageMovementResponse",
+      "declaration": "export interface StageMovementResponse {\n    id: string;\n    quantity: number;\n    occurredAt: Date;\n    note: string | null;\n    sourceStage: ProductionStageReferenceResponse;\n    destinationStage: ProductionStageReferenceResponse;\n    productVariant: ProductVariantReferenceResponse;\n    productionBatch: {\n        id: string;\n        quantity: number;\n        mechanic: BatchEmployeeReferenceResponse | null;\n        machineOperator: BatchEmployeeReferenceResponse | null;\n    } | null;\n    recordedBy: UserReferenceResponse;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/production/production.types.ts",
+      "name": "ProductionBatchCreationResponse",
+      "declaration": "export interface ProductionBatchCreationResponse {\n    data: {\n        batch: ProductionBatchResponse;\n        stageInventory: StageInventoryResponse;\n        stageMovement: StageMovementResponse;\n    };\n}"
+    },
+    {
+      "source": "apps/api/src/modules/production/production.types.ts",
+      "name": "StageMovementCreationResponse",
+      "declaration": "export interface StageMovementCreationResponse {\n    data: {\n        sourceStageInventoryBefore: StageInventoryResponse;\n        destinationStageInventoryBefore: StageInventoryResponse | null;\n        sourceStageInventory: StageInventoryResponse;\n        destinationStageInventory: StageInventoryResponse;\n        stageMovement: StageMovementResponse;\n        workerActivityCount?: number;\n    };\n}"
+    },
+    {
+      "source": "apps/api/src/modules/production/production.types.ts",
+      "name": "WorkerActivityCreationResponse",
+      "declaration": "export interface WorkerActivityCreationResponse {\n    data: WorkerActivityResponse;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/production/production.types.ts",
+      "name": "DefectCreationResponse",
+      "declaration": "export interface DefectCreationResponse {\n    data: DefectResponse;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/production/production.types.ts",
+      "name": "WorkerActivityResponse",
+      "declaration": "export interface WorkerActivityResponse {\n    id: string;\n    quantity: number;\n    baseSalaryRateAmount: string;\n    shiftPremiumAmount: string;\n    salaryRateAmount: string;\n    workShiftCode: 'DAY' | 'NIGHT' | null;\n    activityDate: Date;\n    employee: EmployeeReferenceResponse;\n    stage: ProductionStageReferenceResponse;\n    productVariant: ProductVariantReferenceResponse;\n    enteredBy: UserReferenceResponse;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/production/production.types.ts",
+      "name": "DefectResponse",
+      "declaration": "export interface DefectResponse {\n    id: string;\n    quantity: number;\n    reason: string;\n    detectedAt: Date;\n    employee: EmployeeReferenceResponse | null;\n    stage: ProductionStageReferenceResponse | null;\n    productVariant: ProductVariantReferenceResponse | null;\n    reportedBy: UserReferenceResponse;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/production/production.types.ts",
+      "name": "OperationsStageStatus",
+      "declaration": "export type OperationsStageStatus = 'NORMAL' | 'ATTENTION' | 'HIGH';"
+    },
+    {
+      "source": "apps/api/src/modules/production/production.types.ts",
+      "name": "OperationsBottleneckPriority",
+      "declaration": "export type OperationsBottleneckPriority = 'LOW' | 'MEDIUM' | 'HIGH';"
+    },
+    {
+      "source": "apps/api/src/modules/production/production.types.ts",
+      "name": "ProductionOperationsSummaryResponse",
+      "declaration": "export interface ProductionOperationsSummaryResponse {\n    data: {\n        kpis: {\n            todayProduction: string;\n            totalInProgress: string;\n            busiestStageName: string | null;\n            activeWorkers: string;\n        };\n        stageTotals: Array<{\n            stageId: string;\n            stageName: string;\n            sortOrder: number;\n            quantity: string;\n            status: OperationsStageStatus;\n            isHighQuantity: boolean;\n        }>;\n        bottlenecks: Array<{\n            stageId: string;\n            stageName: string;\n            quantity: string;\n            priority: OperationsBottleneckPriority;\n        }>;\n        topWorkers: Array<{\n            employeeId: string;\n            employeeName: string;\n            stageName: string;\n            quantity: string;\n            amount: string;\n        }>;\n        trend: Array<{\n            date: string;\n            quantity: string;\n        }>;\n        attention: string[];\n    };\n}"
+    },
+    {
+      "source": "apps/api/src/modules/reports/reports.types.ts",
+      "name": "ReportOverviewStatus",
+      "declaration": "export type ReportOverviewStatus = 'AVAILABLE' | 'COMING_SOON';"
+    },
+    {
+      "source": "apps/api/src/modules/reports/reports.types.ts",
+      "name": "ReportsOverviewResponse",
+      "declaration": "export interface ReportsOverviewResponse {\n    data: {\n        categoryCards: ReportCategoryCardResponse[];\n        quickReports: QuickReportResponse[];\n        recentReports: RecentReportResponse[];\n    };\n}"
+    },
+    {
+      "source": "apps/api/src/modules/reports/reports.types.ts",
+      "name": "ReportCategoryCardResponse",
+      "declaration": "export interface ReportCategoryCardResponse {\n    id: string;\n    name: string;\n    description: string;\n    reportCount: string;\n    lastUpdatedAt: string | null;\n    status: ReportOverviewStatus;\n    href: string;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/reports/reports.types.ts",
+      "name": "QuickReportResponse",
+      "declaration": "export interface QuickReportResponse {\n    id: string;\n    label: string;\n    description: string;\n    href: string;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/reports/reports.types.ts",
+      "name": "RecentReportResponse",
+      "declaration": "export interface RecentReportResponse {\n    id: string;\n    name: string;\n    category: string;\n    updatedAt: Date;\n    owner: string | null;\n    status: string;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/sales/sales.types.ts",
+      "name": "CollectionResponse",
+      "declaration": "export interface CollectionResponse<T> {\n    data: T[];\n}"
+    },
+    {
+      "source": "apps/api/src/modules/sales/sales.types.ts",
+      "name": "ClientResponse",
+      "declaration": "export interface ClientResponse {\n    id: string;\n    name: string;\n    phone: string | null;\n    address: string | null;\n    notes: string | null;\n    status: string;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/sales/sales.types.ts",
+      "name": "NamedReferenceResponse",
+      "declaration": "export interface NamedReferenceResponse {\n    id: string;\n    name: string;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/sales/sales.types.ts",
+      "name": "ProductVariantReferenceResponse",
+      "declaration": "export interface ProductVariantReferenceResponse {\n    id: string;\n    product: NamedReferenceResponse;\n    color: NamedReferenceResponse;\n    material: NamedReferenceResponse;\n    season: NamedReferenceResponse;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/sales/sales.types.ts",
+      "name": "SalesOrderItemResponse",
+      "declaration": "export interface SalesOrderItemResponse {\n    id: string;\n    quantity: number;\n    unitPrice: string;\n    totalPrice: string;\n    productVariant: ProductVariantReferenceResponse;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/sales/sales.types.ts",
+      "name": "SalesOrderResponse",
+      "declaration": "export interface SalesOrderResponse {\n    id: string;\n    orderNumber: string;\n    status: string;\n    deadline: Date | null;\n    totalAmount: string;\n    paymentStatus: string;\n    createdAt: Date;\n    updatedAt: Date;\n    cancelledAt: Date | null;\n    closedAt: Date | null;\n    client: ClientResponse;\n    createdBy: NamedReferenceResponse | null;\n    items: SalesOrderItemResponse[];\n}"
+    },
+    {
+      "source": "apps/api/src/modules/sales/sales.types.ts",
+      "name": "ClientPaymentResponse",
+      "declaration": "export interface ClientPaymentResponse {\n    id: string;\n    amount: string;\n    method: string;\n    paymentDate: Date;\n    note: string | null;\n    reversedAt: Date | null;\n    reversalReason: string | null;\n    createdAt: Date;\n    client: ClientResponse;\n    recordedBy: NamedReferenceResponse | null;\n    reversedBy: NamedReferenceResponse | null;\n    allocations: Array<{\n        id: string;\n        amount: string;\n        order: {\n            id: string;\n            orderNumber: string;\n        };\n    }>;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/sales/sales.types.ts",
+      "name": "ClientDebtResponse",
+      "declaration": "export interface ClientDebtResponse {\n    client: ClientResponse;\n    totalOrders: string;\n    totalPaid: string;\n    debt: string;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/sales/sales.types.ts",
+      "name": "SalesSummaryResponse",
+      "declaration": "export interface SalesSummaryResponse {\n    data: {\n        kpis: {\n            clientCount: string;\n            activeOrderCount: string;\n            monthlySales: string;\n            totalClientDebt: string;\n        };\n        topClients: Array<{\n            client: ClientResponse;\n            totalOrders: string;\n            totalPaid: string;\n            debt: string;\n        }>;\n        recentOrders: Array<{\n            id: string;\n            orderNumber: string;\n            client: ClientResponse;\n            status: string;\n            totalAmount: string;\n            paymentStatus: string;\n            createdAt: Date;\n        }>;\n    };\n}"
+    },
+    {
+      "source": "apps/api/src/modules/settings/settings.types.ts",
+      "name": "SettingsOverviewStatus",
+      "declaration": "export type SettingsOverviewStatus = 'CONFIGURED' | 'NEEDS_ATTENTION';"
+    },
+    {
+      "source": "apps/api/src/modules/settings/settings.types.ts",
+      "name": "SettingsOverviewResponse",
+      "declaration": "export interface SettingsOverviewResponse {\n    data: {\n        categoryCards: SettingsCategoryCardResponse[];\n        configurationHealth: SettingsConfigurationHealthResponse[];\n        recentChanges: SettingsRecentChangeResponse[];\n    };\n}"
+    },
+    {
+      "source": "apps/api/src/modules/settings/settings.types.ts",
+      "name": "ProductVariantReferenceResponse",
+      "declaration": "export interface ProductVariantReferenceResponse {\n    id: string;\n    product: {\n        id: string;\n        name: string;\n        code: string | null;\n    };\n    color: {\n        id: string;\n        name: string;\n        code: string | null;\n    };\n    material: {\n        id: string;\n        name: string;\n        code: string | null;\n    };\n    season: {\n        id: string;\n        name: string;\n        code: string | null;\n    };\n}"
+    },
+    {
+      "source": "apps/api/src/modules/settings/settings.types.ts",
+      "name": "SalaryRateResponse",
+      "declaration": "export interface SalaryRateResponse {\n    id: string;\n    amount: string;\n    effectiveFrom: Date;\n    effectiveTo: Date | null;\n    createdAt: Date;\n    updatedAt: Date;\n    stage: {\n        id: string;\n        name: string;\n        sortOrder: number;\n    };\n    productVariant: ProductVariantReferenceResponse | null;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/settings/settings.types.ts",
+      "name": "WorkShiftResponse",
+      "declaration": "export interface WorkShiftResponse {\n    id: string;\n    code: 'DAY' | 'NIGHT';\n    name: string;\n    startTime: string;\n    endTime: string;\n    premiumPerPiece: string;\n    createdAt: Date;\n    updatedAt: Date;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/settings/settings.types.ts",
+      "name": "CollectionResponse",
+      "declaration": "export interface CollectionResponse<T> {\n    data: T[];\n}"
+    },
+    {
+      "source": "apps/api/src/modules/settings/settings.types.ts",
+      "name": "SingleResponse",
+      "declaration": "export interface SingleResponse<T> {\n    data: T;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/settings/settings.types.ts",
+      "name": "SettingsCategoryCardResponse",
+      "declaration": "export interface SettingsCategoryCardResponse {\n    id: string;\n    name: string;\n    description: string;\n    count: string;\n    updatedAt: string | null;\n    status: SettingsOverviewStatus;\n    href: string;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/settings/settings.types.ts",
+      "name": "SettingsConfigurationHealthResponse",
+      "declaration": "export interface SettingsConfigurationHealthResponse {\n    id: string;\n    label: string;\n    description: string;\n    status: SettingsOverviewStatus;\n    href?: string;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/settings/settings.types.ts",
+      "name": "SettingsRecentChangeResponse",
+      "declaration": "export interface SettingsRecentChangeResponse {\n    id: string;\n    change: string;\n    module: string;\n    changedBy: string | null;\n    date: Date;\n    status: string;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/supplier/supplier.types.ts",
+      "name": "CollectionResponse",
+      "declaration": "export interface CollectionResponse<T> {\n    data: T[];\n}"
+    },
+    {
+      "source": "apps/api/src/modules/supplier/supplier.types.ts",
+      "name": "SupplierResponse",
+      "declaration": "export interface SupplierResponse {\n    id: string;\n    name: string;\n    phone: string | null;\n    notes: string | null;\n    status: string;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/supplier/supplier.types.ts",
+      "name": "NamedReferenceResponse",
+      "declaration": "export interface NamedReferenceResponse {\n    id: string;\n    name: string;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/supplier/supplier.types.ts",
+      "name": "SupplierPurchaseItemResponse",
+      "declaration": "export interface SupplierPurchaseItemResponse {\n    id: string;\n    quantity: string;\n    unit: string;\n    unitPrice: string;\n    totalPrice: string;\n    material: NamedReferenceResponse;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/supplier/supplier.types.ts",
+      "name": "SupplierPurchaseResponse",
+      "declaration": "export interface SupplierPurchaseResponse {\n    id: string;\n    purchaseNumber: string;\n    totalAmount: string;\n    paymentStatus: string;\n    purchasedAt: Date;\n    cancelledAt: Date | null;\n    createdAt: Date;\n    updatedAt: Date;\n    supplier: SupplierResponse;\n    createdBy: NamedReferenceResponse | null;\n    items: SupplierPurchaseItemResponse[];\n}"
+    },
+    {
+      "source": "apps/api/src/modules/supplier/supplier.types.ts",
+      "name": "SupplierPaymentResponse",
+      "declaration": "export interface SupplierPaymentResponse {\n    id: string;\n    amount: string;\n    method: string;\n    paymentDate: Date;\n    note: string | null;\n    createdAt: Date;\n    supplier: SupplierResponse;\n    recordedBy: NamedReferenceResponse | null;\n    allocations: Array<{\n        id: string;\n        amount: string;\n        purchase: {\n            id: string;\n            purchaseNumber: string;\n        };\n    }>;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/supplier/supplier.types.ts",
+      "name": "SupplierDebtResponse",
+      "declaration": "export interface SupplierDebtResponse {\n    supplier: SupplierResponse;\n    totalPurchases: string;\n    totalPaid: string;\n    debt: string;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/telegram/telegram.types.ts",
+      "name": "TelegramLinkTokenCreatedResponse",
+      "declaration": "export interface TelegramLinkTokenCreatedResponse {\n    id: string;\n    code: string;\n    targetType: TelegramAccountType;\n    targetId: string;\n    expiresAt: Date;\n    createdAt: Date;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/telegram/telegram.types.ts",
+      "name": "TelegramLinkTokenListItem",
+      "declaration": "export interface TelegramLinkTokenListItem {\n    id: string;\n    targetType: TelegramAccountType;\n    targetId: string | null;\n    targetName: string | null;\n    expiresAt: Date;\n    usedAt: Date | null;\n    createdAt: Date;\n    createdByUserId: string | null;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/telegram/telegram.types.ts",
+      "name": "TelegramAccountListItem",
+      "declaration": "export interface TelegramAccountListItem {\n    id: string;\n    type: TelegramAccountType;\n    linkedEntity: {\n        id: string;\n        name: string;\n        type: 'EMPLOYEE' | 'CLIENT' | 'USER';\n    } | null;\n    telegramUserIdMasked: string;\n    status: string;\n    linkedAt: Date;\n    unlinkedAt: Date | null;\n    blockedAt: Date | null;\n    createdAt: Date;\n    updatedAt: Date;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/telegram/telegram.types.ts",
+      "name": "TelegramHealthResponse",
+      "declaration": "export interface TelegramHealthResponse {\n    status: 'ok';\n    service: 'paypoq-os-telegram';\n    checks: {\n        botInternalApiKeyConfigured: boolean;\n        linkTokenSecretConfigured: boolean;\n        database: 'ok';\n    };\n    counts: {\n        accounts: string;\n        activeAccounts: string;\n        linkTokens: string;\n    };\n}"
+    },
+    {
+      "source": "apps/api/src/modules/telegram/telegram.types.ts",
+      "name": "SingleResponse",
+      "declaration": "export interface SingleResponse<T> {\n    data: T;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/telegram/telegram.types.ts",
+      "name": "CollectionResponse",
+      "declaration": "export interface CollectionResponse<T> {\n    data: T[];\n}"
+    },
+    {
+      "source": "apps/api/src/modules/telegram/telegram.types.ts",
+      "name": "TelegramBotLinkedAccountResponse",
+      "declaration": "export interface TelegramBotLinkedAccountResponse {\n    telegramAccountId: string;\n    tenantId: string;\n    type: 'EMPLOYEE' | 'CLIENT' | 'USER';\n    employee: {\n        id: string;\n        name: string;\n    } | null;\n    client: {\n        id: string;\n        name: string;\n    } | null;\n    user: {\n        id: string;\n        name: string;\n    } | null;\n    linkedAt: Date;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/telegram/telegram.types.ts",
+      "name": "TelegramAccountStatusChangeResponse",
+      "declaration": "export interface TelegramAccountStatusChangeResponse {\n    telegramAccountId: string;\n    status: 'UNLINKED' | 'BLOCKED';\n    changedAt: Date;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/telegram/telegram.types.ts",
+      "name": "TelegramBotSalaryRateResponse",
+      "declaration": "export interface TelegramBotSalaryRateResponse {\n    id: string;\n    amount: string;\n    effectiveFrom: Date;\n    effectiveTo: Date | null;\n    stage: {\n        id: string;\n        name: string;\n    };\n    productVariant: {\n        id: string;\n        label: string;\n    } | null;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/telegram/telegram.types.ts",
+      "name": "TelegramBotWorkerActivityResponse",
+      "declaration": "export interface TelegramBotWorkerActivityResponse {\n    id: string;\n    quantity: number;\n    salaryRateAmount: string;\n    activityDate: Date;\n    stage: {\n        id: string;\n        name: string;\n    };\n    productVariant: {\n        id: string;\n        label: string;\n    };\n}"
+    },
+    {
+      "source": "apps/api/src/modules/telegram/telegram.types.ts",
+      "name": "TelegramBotAdvanceResponse",
+      "declaration": "export interface TelegramBotAdvanceResponse {\n    id: string;\n    amount: string;\n    reason: string;\n    status: string;\n    requestedAt: Date;\n    paidAt: Date | null;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/telegram/telegram.types.ts",
+      "name": "TelegramBotPayrollItemResponse",
+      "declaration": "export interface TelegramBotPayrollItemResponse {\n    id: string;\n    month: Date;\n    status: string;\n    workedAmount: string;\n    bonusAmount: string;\n    penaltyAmount: string;\n    advanceAmount: string;\n    finalAmount: string;\n    paidAmount: string;\n    remainingAmount: string;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/telegram/telegram.types.ts",
+      "name": "TelegramBotClientOrderResponse",
+      "declaration": "export interface TelegramBotClientOrderResponse {\n    id: string;\n    orderNumber: string;\n    status: string;\n    paymentStatus: string;\n    deadline: Date | null;\n    totalAmount: string;\n    createdAt: Date;\n    items: Array<{\n        id: string;\n        quantity: number;\n        unitPrice: string;\n        totalPrice: string;\n        productVariant: {\n            id: string;\n            label: string;\n        };\n    }>;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/telegram/telegram.types.ts",
+      "name": "TelegramBotClientDebtResponse",
+      "declaration": "export interface TelegramBotClientDebtResponse {\n    client: {\n        id: string;\n        name: string;\n    };\n    totalOrders: string;\n    totalPaid: string;\n    debt: string;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/telegram/telegram.types.ts",
+      "name": "TelegramBotClientPaymentResponse",
+      "declaration": "export interface TelegramBotClientPaymentResponse {\n    id: string;\n    amount: string;\n    method: string;\n    paymentDate: Date;\n    note: string | null;\n    allocations: Array<{\n        id: string;\n        amount: string;\n        order: {\n            id: string;\n            orderNumber: string;\n        };\n    }>;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/warehouse/warehouse.types.ts",
+      "name": "CollectionResponse",
+      "declaration": "export interface CollectionResponse<T> {\n    data: T[];\n}"
+    },
+    {
+      "source": "apps/api/src/modules/warehouse/warehouse.types.ts",
+      "name": "NamedReferenceResponse",
+      "declaration": "export interface NamedReferenceResponse {\n    id: string;\n    name: string;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/warehouse/warehouse.types.ts",
+      "name": "ProductVariantReferenceResponse",
+      "declaration": "export interface ProductVariantReferenceResponse {\n    id: string;\n    product: NamedReferenceResponse;\n    color: NamedReferenceResponse;\n    material: NamedReferenceResponse;\n    season: NamedReferenceResponse;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/warehouse/warehouse.types.ts",
+      "name": "ProductStockResponse",
+      "declaration": "export interface ProductStockResponse {\n    id: string;\n    quantity: number;\n    warehouse: NamedReferenceResponse;\n    zone: NamedReferenceResponse;\n    productVariant: ProductVariantReferenceResponse;\n    updatedAt: Date;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/warehouse/warehouse.types.ts",
+      "name": "MaterialStockResponse",
+      "declaration": "export interface MaterialStockResponse {\n    id: string;\n    quantity: string;\n    unit: string;\n    warehouse: NamedReferenceResponse;\n    zone: NamedReferenceResponse;\n    material: NamedReferenceResponse;\n    updatedAt: Date;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/warehouse/warehouse.types.ts",
+      "name": "StockMovementResponse",
+      "declaration": "export interface StockMovementResponse {\n    id: string;\n    itemType: string;\n    movementType: string;\n    quantity: string;\n    unit: string;\n    beforeQuantity: string | null;\n    afterQuantity: string | null;\n    reason: string | null;\n    note: string | null;\n    occurredAt: Date;\n    warehouse: NamedReferenceResponse;\n    zone: NamedReferenceResponse;\n    productVariant: ProductVariantReferenceResponse | null;\n    material: NamedReferenceResponse | null;\n    recordedBy: NamedReferenceResponse;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/warehouse/warehouse.types.ts",
+      "name": "WarehouseZoneResponse",
+      "declaration": "export interface WarehouseZoneResponse {\n    id: string;\n    name: string;\n    warehouse: NamedReferenceResponse;\n    productStockRecordCount: number;\n    materialStockRecordCount: number;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/warehouse/warehouse.types.ts",
+      "name": "WarehouseZoneSummaryStatus",
+      "declaration": "export type WarehouseZoneSummaryStatus = 'NORMAL' | 'ATTENTION';"
+    },
+    {
+      "source": "apps/api/src/modules/warehouse/warehouse.types.ts",
+      "name": "LowStockThresholdResponse",
+      "declaration": "export interface LowStockThresholdResponse {\n    id: string;\n    quantity: string;\n    warehouse: NamedReferenceResponse;\n    material: NamedReferenceResponse;\n    updatedAt: Date;\n}"
+    },
+    {
+      "source": "apps/api/src/modules/warehouse/warehouse.types.ts",
+      "name": "WarehouseStockSummaryResponse",
+      "declaration": "export interface WarehouseStockSummaryResponse {\n    data: {\n        kpis: {\n            finishedProductQuantity: string;\n            materialRecordCount: string;\n            lowStockMaterialCount: string;\n            warehouseZoneCount: string;\n        };\n        zoneSummaries: Array<{\n            zoneId: string;\n            zoneName: string;\n            warehouseName: string;\n            productRecordCount: string;\n            materialRecordCount: string;\n            productQuantity: string;\n            status: WarehouseZoneSummaryStatus;\n        }>;\n        lowStockMaterials: Array<{\n            warehouseId: string;\n            warehouseName: string;\n            materialId: string;\n            materialName: string;\n            quantity: string;\n            unit: string;\n            threshold: string;\n        }>;\n    };\n}"
+    },
+    {
+      "source": "apps/api/src/modules/warehouse/warehouse.types.ts",
+      "name": "FinishedProductReceiptResponse",
+      "declaration": "export interface FinishedProductReceiptResponse {\n    data: {\n        productionStageInventory: {\n            id: string;\n            quantity: number;\n            updatedAt: Date;\n            stage: NamedReferenceResponse & {\n                sortOrder: number;\n            };\n            productVariant: ProductVariantReferenceResponse;\n        };\n        stock: ProductStockResponse;\n        stockMovement: StockMovementResponse;\n    };\n}"
+    },
+    {
+      "source": "apps/api/src/modules/warehouse/warehouse.types.ts",
+      "name": "MaterialReceiptResponse",
+      "declaration": "export interface MaterialReceiptResponse {\n    data: {\n        materialStock: MaterialStockResponse;\n        stockMovement: StockMovementResponse;\n    };\n}"
+    },
+    {
+      "source": "apps/api/src/modules/warehouse/warehouse.types.ts",
+      "name": "StockCorrectionResponse",
+      "declaration": "export interface StockCorrectionResponse {\n    data: {\n        stock: ProductStockResponse | MaterialStockResponse;\n        stockMovement: StockMovementResponse;\n    };\n}"
+    }
+  ]
+}

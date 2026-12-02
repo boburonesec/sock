@@ -1,0 +1,433 @@
+{
+  "currentStatus": "CURRENT",
+  "targetStatus": "TARGET",
+  "targetInvariant": "Base view, record scope and monetary field disclosure are independent, object-bound decisions. Hidden is not numeric zero/null.",
+  "surfaces": [
+    {
+      "id": "production-quantity",
+      "source": "apps/api/src/modules/production/production.types.ts",
+      "type": "StageInventoryResponse",
+      "publicFields": [
+        "id",
+        "quantity",
+        "stage",
+        "productVariant",
+        "updatedAt"
+      ],
+      "sensitiveFields": [],
+      "currentAccess": "production.view; factory-wide pool",
+      "targetAccess": "production.view plus applicable stage/factory scope",
+      "risk": "SUMMARY_AND_LOOKUP_SCOPE"
+    },
+    {
+      "id": "worker-compensation",
+      "source": "apps/api/src/modules/production/production.types.ts",
+      "type": "WorkerActivityResponse",
+      "publicFields": [
+        "id",
+        "quantity",
+        "workShiftCode",
+        "activityDate",
+        "employee",
+        "stage",
+        "productVariant",
+        "enteredBy"
+      ],
+      "sensitiveFields": [
+        "baseSalaryRateAmount",
+        "shiftPremiumAmount",
+        "salaryRateAmount"
+      ],
+      "currentAccess": "production.view; no separate compensation check",
+      "targetAccess": "production.compensation.view on same record",
+      "risk": "API_PROJECTION"
+    },
+    {
+      "id": "employee-agreement",
+      "source": "apps/api/src/modules/employee/employee.types.ts",
+      "type": "EmployeeResponse",
+      "publicFields": [
+        "id",
+        "name",
+        "status",
+        "jobRole",
+        "workProfile",
+        "compensationType",
+        "account",
+        "stages",
+        "createdAt",
+        "updatedAt"
+      ],
+      "sensitiveFields": [
+        "salaryAgreement",
+        "workShift"
+      ],
+      "currentAccess": "employees.view; salaryAgreement.monthlyAmount and workShift.premiumPerPiece present",
+      "targetAccess": "employees.salary.view / production.compensation.view by group",
+      "risk": "RELATED_OBJECT_ENRICHMENT"
+    },
+    {
+      "id": "payroll",
+      "source": "apps/api/src/modules/finance/finance.types.ts",
+      "type": "PayrollItemResponse",
+      "publicFields": [],
+      "sensitiveFields": [
+        "workedAmount",
+        "bonusAmount",
+        "penaltyAmount",
+        "advanceAmount",
+        "finalAmount",
+        "paidAmount",
+        "remainingAmount"
+      ],
+      "currentAccess": "finance.view; payroll read and amount not independently gated",
+      "targetAccess": "payroll.view plus payroll.amounts.view at employee/factory scope",
+      "risk": "API_PROJECTION"
+    },
+    {
+      "id": "sales-price",
+      "source": "apps/api/src/modules/sales/sales.types.ts",
+      "type": "SalesOrderResponse",
+      "publicFields": [],
+      "sensitiveFields": [
+        "totalAmount",
+        "items"
+      ],
+      "currentAccess": "sales.view / sales.write; item.unitPrice and totalPrice",
+      "targetAccess": "sales.prices.view / finance.amounts.view with base object grant",
+      "risk": "PRICE_LOOKUP_AND_HISTORY"
+    },
+    {
+      "id": "dashboard",
+      "source": "apps/api/src/modules/dashboard/dashboard.types.ts",
+      "type": "ExecutiveSummaryResponse",
+      "publicFields": [],
+      "sensitiveFields": [
+        "data"
+      ],
+      "currentAccess": "dashboard.view exposes multi-domain KPI and recent monetary data",
+      "targetAccess": "Per-component domain scope and disclosure before aggregation",
+      "risk": "CROSS_DOMAIN_SUMMARY"
+    },
+    {
+      "id": "mobile-own-payroll",
+      "source": "apps/api/src/modules/mobile/mobile-employee.types.ts",
+      "type": "MobileEmployeePayrollResponse",
+      "publicFields": [],
+      "sensitiveFields": [
+        "data"
+      ],
+      "currentAccess": "Exactly one active EMPLOYEE TelegramAccount link; no separate finance grant",
+      "targetAccess": "Explicit eligible self grants and payroll.amounts.view:SELF; PD03 unresolved",
+      "risk": "SELF_SERVICE_BYPASS"
+    },
+    {
+      "id": "machine-rate",
+      "source": "apps/api/src/modules/machine/machine.service.ts",
+      "methods": [
+        "lookups",
+        "list",
+        "listRates"
+      ],
+      "currentAccess": "machines.view; inline ORM result/lookup shapes are source-fenced",
+      "targetAccess": "production.compensation.view for rates/premiums, ordinary machine quantity unaffected",
+      "risk": "INLINE_ORM_AND_LOOKUP"
+    },
+    {
+      "id": "reports",
+      "source": "apps/api/src/modules/reports/reports.service.ts",
+      "methods": [
+        "getOverview"
+      ],
+      "currentAccess": "reports.view; source-fenced hub/read projection",
+      "targetAccess": "Links and any projections obey originating domain capabilities",
+      "risk": "CROSS_DOMAIN_SUMMARY"
+    },
+    {
+      "id": "audit",
+      "source": "apps/api/src/modules/audit/audit.service.ts",
+      "methods": [
+        "listLogs"
+      ],
+      "opaquePayloads": [
+        "before",
+        "after",
+        "metadata"
+      ],
+      "currentAccess": "audit.view; raw unknown JSON includes nested future/legacy values",
+      "targetAccess": "Owner-scoped raw JSON; other viewers metadata allowlist",
+      "risk": "OPAQUE_UNBOUNDED_CURRENT_PAYLOAD"
+    },
+    {
+      "id": "recovery",
+      "source": "apps/api/src/modules/production/production.service.ts",
+      "methods": [
+        "getCorrectionRequests",
+        "enrichCorrectionRequest"
+      ],
+      "opaquePayloads": [
+        "source.details[].value"
+      ],
+      "currentAccess": "production.view OR finance.view list then domain enrichment; supplier amount can be formatted as text",
+      "targetAccess": "Source domain + object scope + disclosure before enrichment",
+      "risk": "TEXT_ENCODED_FINANCIAL_AMOUNT"
+    },
+    {
+      "id": "telegram",
+      "source": "apps/api/src/modules/telegram/telegram.service.ts",
+      "methods": [
+        "getEmployeeSalary",
+        "getEmployeeActivities",
+        "getEmployeePayroll",
+        "getClientDebt",
+        "getClientPayments"
+      ],
+      "currentAccess": "Internal bot key plus active linked subject; own/linked financial values are a separate authority",
+      "targetAccess": "Preserve explicit employee/client self-service eligibility; do not infer from an unrelated operator role",
+      "risk": "SERVICE_TOKEN_AND_LINKED_SUBJECT"
+    },
+    {
+      "id": "supplier-amount",
+      "source": "apps/api/src/modules/supplier/supplier.service.ts",
+      "methods": [
+        "getDebts",
+        "getPayments"
+      ],
+      "currentAccess": "finance.view; amounts, allocations and debt",
+      "targetAccess": "Supplier record/allocation scope and finance.amounts.view",
+      "risk": "ALLOCATION_AGGREGATE"
+    },
+    {
+      "id": "production-runs",
+      "source": "apps/api/src/modules/production/production.service.ts",
+      "methods": [
+        "getRuns"
+      ],
+      "currentAccess": "production.view; full operator/mechanic/workShift scalar objects, including workShift.premiumPerPiece",
+      "targetAccess": "production.view record scope and production.compensation.view for shift premium",
+      "risk": "INLINE_ORM_INCLUDE_TRUE"
+    },
+    {
+      "id": "production-intake",
+      "source": "apps/api/src/modules/production/production.service.ts",
+      "methods": [
+        "createRunIntake"
+      ],
+      "currentAccess": "production.write; result and idempotent replay include activities with rate snapshots",
+      "targetAccess": "Same-object write/read/disclosure evaluation on fresh result and replay",
+      "risk": "MUTATION_AND_REPLAY_DISCLOSURE"
+    },
+    {
+      "id": "production-lookups",
+      "source": "apps/api/src/modules/production/production.service.ts",
+      "methods": [
+        "getLookupWorkShifts",
+        "getLookupEmployees",
+        "getLookupProductVariants"
+      ],
+      "currentAccess": "production.view; employee lookup selects shift identity without premium; shifts and variants must be reviewed independently",
+      "targetAccess": "Scoped lookup rows and explicit disclosure, including write-form lookups",
+      "risk": "LOOKUP_SCOPE"
+    },
+    {
+      "id": "production-summary",
+      "source": "apps/api/src/modules/production/production.types.ts",
+      "type": "ProductionOperationsSummaryResponse",
+      "publicFields": [],
+      "sensitiveFields": [
+        "data"
+      ],
+      "currentAccess": "production.view; data.topWorkers[].amount aggregates activity compensation",
+      "targetAccess": "production.compensation.view before top-worker amount aggregation",
+      "risk": "AGGREGATED_COMPENSATION"
+    },
+    {
+      "id": "machine-assignment",
+      "source": "apps/api/src/modules/machine/machine.service.ts",
+      "methods": [
+        "listAssignments",
+        "listTasks"
+      ],
+      "currentAccess": "maintenance.view / machines.view by endpoint; full mechanic/assignee/workShift include scalars",
+      "targetAccess": "Assigned-object scope plus independent group disclosure",
+      "risk": "RELATED_OBJECT_INCLUDE_TRUE"
+    }
+  ],
+  "inlineScalarAllowlists": {
+    "Employee": [
+      "id",
+      "tenantId",
+      "factoryId",
+      "workShiftId",
+      "name",
+      "status",
+      "jobRole",
+      "workProfile",
+      "compensationType",
+      "createdAt",
+      "updatedAt",
+      "deletedAt"
+    ],
+    "WorkShift": [
+      "id",
+      "tenantId",
+      "factoryId",
+      "code",
+      "name",
+      "startMinute",
+      "endMinute",
+      "premiumPerPiece",
+      "createdAt",
+      "updatedAt",
+      "deletedAt"
+    ],
+    "Machine": [
+      "id",
+      "tenantId",
+      "factoryId",
+      "code",
+      "name",
+      "status",
+      "note",
+      "createdAt",
+      "updatedAt",
+      "deletedAt"
+    ],
+    "MachineMechanicAssignment": [
+      "id",
+      "tenantId",
+      "factoryId",
+      "machineId",
+      "mechanicId",
+      "workShiftId",
+      "validFrom",
+      "validTo",
+      "assignedByUserId",
+      "createdAt",
+      "updatedAt"
+    ],
+    "MachinePieceRate": [
+      "id",
+      "tenantId",
+      "factoryId",
+      "productId",
+      "workRole",
+      "amount",
+      "effectiveFrom",
+      "effectiveTo",
+      "createdAt",
+      "updatedAt",
+      "deletedAt"
+    ],
+    "Product": [
+      "id",
+      "tenantId",
+      "name",
+      "code",
+      "createdAt",
+      "updatedAt",
+      "deletedAt"
+    ],
+    "ProductionRun": [
+      "id",
+      "tenantId",
+      "factoryId",
+      "machineId",
+      "productVariantId",
+      "operatorEmployeeId",
+      "mechanicEmployeeId",
+      "workShiftId",
+      "status",
+      "startedAt",
+      "endedAt",
+      "startedByUserId",
+      "endedByUserId",
+      "note",
+      "createdAt",
+      "updatedAt"
+    ],
+    "ProductVariant": [
+      "id",
+      "tenantId",
+      "productId",
+      "colorId",
+      "materialId",
+      "seasonId",
+      "createdAt",
+      "updatedAt",
+      "deletedAt"
+    ],
+    "Color": [
+      "id",
+      "tenantId",
+      "name",
+      "code",
+      "createdAt",
+      "updatedAt",
+      "deletedAt"
+    ],
+    "ProductionBatch": [
+      "id",
+      "tenantId",
+      "factoryId",
+      "productVariantId",
+      "mechanicEmployeeId",
+      "machineOperatorEmployeeId",
+      "productionRunId",
+      "quantity",
+      "createdByUserId",
+      "createdAt",
+      "updatedAt"
+    ],
+    "ProductionRunIntake": [
+      "id",
+      "tenantId",
+      "factoryId",
+      "productionRunId",
+      "productionBatchId",
+      "quantity",
+      "idempotencyKey",
+      "recordedByUserId",
+      "createdAt"
+    ],
+    "WorkerActivity": [
+      "id",
+      "tenantId",
+      "factoryId",
+      "employeeId",
+      "productionStageId",
+      "productVariantId",
+      "workShiftId",
+      "quantity",
+      "baseSalaryRateAmount",
+      "shiftPremiumAmount",
+      "salaryRateAmount",
+      "workShiftCode",
+      "activityDate",
+      "enteredByUserId",
+      "createdAt",
+      "source",
+      "productionRunIntakeId",
+      "machinePieceRateId"
+    ],
+    "MaintenanceTask": [
+      "id",
+      "tenantId",
+      "factoryId",
+      "machineId",
+      "assigneeMechanicId",
+      "type",
+      "priority",
+      "status",
+      "dueAt",
+      "description",
+      "resolution",
+      "createdByUserId",
+      "completedByUserId",
+      "completedAt",
+      "createdAt",
+      "updatedAt"
+    ]
+  },
+  "inlineReviewRule": "CURRENT broad Prisma include/return payloads are not redacted. Full model scalar allowlists plus all API AST/schema hashes force manual review; audit JSON keys remain unbounded historical data."
+}

@@ -184,7 +184,10 @@ per product model and machine workforce role.
 
 `MaintenanceTask` is master-assigned repair/setup/inspection work and never
 changes payroll automatically. `ProductMeasurementSpecification` is versioned
-at product-model level and owns dynamic target/min/max metrics. Three
+at product-model level and owns dynamic target/min/max metrics. Its target
+effective configuration is factory-owned while `Product` remains tenant-global;
+legacy NULL-factory specifications and historical round references remain
+intact (see `PW_C3C_FACTORY_QUALITY_SPEC.md`). Three
 factory-configurable `InspectionScheduleSlot` records exist per shift.
 `InspectionRound` snapshots the active run/spec; failed values create a
 `QualityIssue` with a 30-minute recheck. Only a master decision may HOLD a run.

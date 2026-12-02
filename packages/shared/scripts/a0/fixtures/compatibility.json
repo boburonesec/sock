@@ -1,0 +1,19 @@
+{
+  "contracts": [
+    { "id": "DEFAULT-ROLES", "status": "CURRENT", "fact": "Default templates for eight roles; this is not proof of actual tenant grant rows", "test": "authorization-test.mjs" },
+    { "id": "ROLE-FACTORY-UNION", "status": "CURRENT", "fact": "Current DB role permissions are a flat tenant-wide union, independent of chosen authorized factory", "test": "authorization-test.mjs" },
+    { "id": "MECHANIC-MIXED", "status": "CURRENT", "fact": "Named Mechanic assignment filter and UI action veto can restrict a mixed-role user", "test": "authorization-test.mjs" },
+    { "id": "MASTER-COMPAT", "status": "CURRENT", "fact": "Mechanic Master has a default permission template but no operational pilot area; no role activation", "test": "authorization-test.mjs" },
+    { "id": "FIN-01", "status": "CURRENT", "fact": "Requester restriction with explicit audited named Owner override", "test": "finance-test.mjs" },
+    { "id": "FIN-02", "status": "CURRENT", "fact": "A different requester does not prevent same actor from approving and paying; PD01 remains open", "test": "finance-test.mjs" },
+    { "id": "FIN-03", "status": "CURRENT", "fact": "Snapshots, Decimal math, zero floor, approval invalidation, debt allocations and stored order price", "test": "finance-test.mjs" },
+    { "id": "SOURCE-AUTHORITY", "status": "TARGET", "fact": "Action, record scope and disclosure evaluated separately on the same object", "test": "disclosure-test.mjs" },
+    { "id": "POSITIVE-MERGE", "status": "INTENTIONAL_CHANGE", "fact": "Removing named-role veto requires owner-reviewed non-widening comparison before A4", "phase": "A4" },
+    { "id": "AUTH-SELF-HEAL", "status": "CURRENT", "fact": "A1 auth reads persisted grants only; legacy auth-time default role/grant upserts were removed", "previousStatus": "INTENTIONAL_CHANGE", "phase": "A1" },
+    { "id": "SENSITIVE-REDACTION", "status": "INTENTIONAL_CHANGE", "fact": "A3 replaces currently exposed compensation/raw audit/recovery financial data with independent disclosure policy", "phase": "A3" },
+    { "id": "TENANT-DB-GRANTS", "status": "REQUIRES_DB_EVIDENCE", "fact": "Actual tenant RolePermission, UserRole, factory access and mixed-role users were not queried", "preflight": "integration-preflight.json" },
+    { "id": "LIVE-CONCURRENCY", "status": "REQUIRES_DB_EVIDENCE", "fact": "Service doubles cannot establish PostgreSQL concurrency, FK or transactional rollback guarantees", "preflight": "integration-preflight.json" },
+    { "id": "PD01", "status": "UNKNOWN", "fact": "Whether future approver and payer MUST differ is not approved; no universal two-person rule added", "phase": "A4" },
+    { "id": "PD03", "status": "UNKNOWN", "fact": "Own-pay visibility versus complete wage hiding across Mobile/Telegram requires product decision", "phase": "A3" }
+  ]
+}

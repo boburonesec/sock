@@ -137,6 +137,52 @@ enum TenantBranchMode {
   MULTI
 }
 
+enum AuthorizationMode {
+  LEGACY
+  SHADOW
+  ENFORCED
+}
+
+enum AuthorizationBackfillStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETE
+  VERIFIED
+  STALE
+  REQUIRES_RECONCILIATION
+}
+
+enum BindingScopeKind {
+  UNKNOWN
+  LEGACY_FACTORIES
+  FACTORY
+  TENANT_ADMIN
+}
+
+enum GrantScopeMode {
+  UNKNOWN
+  FACTORY_ALL
+  STAGE_SELECTED
+  WAREHOUSE_SELECTED
+  SELF
+  ASSIGNED
+  TENANT_ADMIN
+}
+
+enum RoleSystemKey {
+  OWNER
+}
+
+enum ShadowClassification {
+  MATCH_ALLOWED
+  MATCH_DENIED
+  TARGET_BROADER
+  TARGET_STRICTER
+  UNKNOWN_MAPPING
+  UNSUPPORTED_OPERATION
+  SHADOW_ERROR
+}
+
 enum PlatformAdminStatus {
   ACTIVE
   INACTIVE
@@ -269,6 +315,15 @@ model Tenant {
   createdAt          DateTime                 @default(now())
   updatedAt          DateTime                 @updatedAt
   deletedAt          DateTime?
+  authorizationMode AuthorizationMode @default(LEGACY)
+  authorizationRevision BigInt @default(0)
+  authorizationBackfillStatus AuthorizationBackfillStatus @default(NOT_STARTED)
+  authorizationBackfillCursor String?
+  authorizationBackfillSourceDigest String?
+  authorizationBackfillSourceRevision BigInt?
+  authorizationMappingDigest String?
+  authorizationVerifiedDigest String?
+  authorizationVerifiedRevision BigInt?
 
   factories                  Factory[]
   warehouses                 Warehouse[]
@@ -342,6 +397,7 @@ model Tenant {
   shiftReconciliations       ShiftReconciliation[]
   correctionRequests         CorrectionRequest[]
   factoryTvCredentials       FactoryTvCredential[]
+  authorizationShadowStats   AuthorizationShadowStat[]
 
   @@index([status])
   @@index([subscriptionStatus])
@@ -362,6 +418,7 @@ model Factory {
   tenant                   Tenant                      @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   warehouses               Warehouse[]
   usersWithAccess          UserFactoryAccess[]
+  roleBindings             UserRole[]
   productionStages         ProductionStage[]
   salaryRates              SalaryRate[]
   employees                Employee[]
@@ -393,6 +450,7 @@ model Factory {
   machinePieceRates        MachinePieceRate[]
   maintenanceTasks         MaintenanceTask[]
   inspectionSlots          InspectionScheduleSlot[]
+  measurementSpecifications ProductMeasurementSpecification[]
   inspectionRounds         InspectionRound[]
   qualityIssues            QualityIssue[]
   warehouseHandoffStage   ProductionStage?       @relation("FactoryWarehouseHandoffStage", fields: [warehouseHandoffStageId, tenantId, id], references: [id, tenantId, factoryId], onDelete: Restrict)
@@ -442,6 +500,7 @@ model Warehouse {
   stocks             Stock[]
   stockMovements     StockMovement[]
   materialStocks     MaterialStock[]
+  bindingWarehouseScopes RoleBindingWarehouseScope[]
 
   @@unique([id, tenantId])
   @@unique([id, tenantId, factoryId])
@@ -480,6 +539,7 @@ model User {
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
   deletedAt   DateTime?
+  sessionVersion Int @default(0)
 
   tenant                       Tenant                            @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   credential                   UserCredential?
@@ -628,6 +688,9 @@ model Role {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   deletedAt   DateTime?
+  systemKey   RoleSystemKey?
+  revision    BigInt @default(0)
+  delegable   Boolean @default(false)
 
   tenant      Tenant           @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   permissions RolePermission[]
@@ -635,6 +698,7 @@ model Role {
 
   @@unique([id, tenantId])
   @@unique([tenantId, name])
+  @@unique([tenantId, systemKey])
   @@index([tenantId, deletedAt])
 }
 
@@ -656,6 +720,7 @@ model RolePermission {
   permissionId String
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+  scopeMode    GrantScopeMode?
 
   tenant     Tenant     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   role       Role       @relation(fields: [roleId, tenantId], references: [id, tenantId], onDelete: Restrict)
@@ -672,13 +737,67 @@ model UserRole {
   roleId    String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  scopeKind BindingScopeKind?
+  factoryId String?
+  revision BigInt @default(0)
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
   user   User   @relation(fields: [userId, tenantId], references: [id, tenantId], onDelete: Restrict)
   role   Role   @relation(fields: [roleId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  factory Factory? @relation(fields: [factoryId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  stageScopes RoleBindingStageScope[]
+  warehouseScopes RoleBindingWarehouseScope[]
 
   @@unique([tenantId, userId, roleId])
+  @@unique([id, tenantId, factoryId])
   @@index([tenantId, roleId])
+  @@index([tenantId, factoryId, userId])
+}
+
+model RoleBindingStageScope {
+  id String @id @default(cuid())
+  tenantId String
+  factoryId String
+  bindingId String
+  stageId String
+  createdAt DateTime @default(now())
+
+  binding UserRole @relation(fields: [bindingId, tenantId, factoryId], references: [id, tenantId, factoryId], onDelete: Restrict)
+  stage ProductionStage @relation(fields: [stageId, tenantId, factoryId], references: [id, tenantId, factoryId], onDelete: Restrict)
+
+  @@unique([bindingId, stageId])
+  @@index([tenantId, factoryId, bindingId])
+}
+
+model RoleBindingWarehouseScope {
+  id String @id @default(cuid())
+  tenantId String
+  factoryId String
+  bindingId String
+  warehouseId String
+  createdAt DateTime @default(now())
+
+  binding UserRole @relation(fields: [bindingId, tenantId, factoryId], references: [id, tenantId, factoryId], onDelete: Restrict)
+  warehouse Warehouse @relation(fields: [warehouseId, tenantId, factoryId], references: [id, tenantId, factoryId], onDelete: Restrict)
+
+  @@unique([bindingId, warehouseId])
+  @@index([tenantId, factoryId, bindingId])
+}
+
+model AuthorizationShadowStat {
+  tenantId String
+  operationId String
+  classification ShadowClassification
+  observations BigInt @default(0)
+  totalLatencyMs BigInt @default(0)
+  totalQueryCount BigInt @default(0)
+  lastErrorClass String?
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  @@id([tenantId, operationId, classification])
+  @@index([tenantId, classification])
 }
 
 model UserFactoryAccess {
@@ -848,6 +967,7 @@ model ProductionStage {
   employeeAssignments  EmployeeStageAssignment[]
   defects              Defect[]
   handoffForFactories  Factory[]                 @relation("FactoryWarehouseHandoffStage")
+  bindingStageScopes   RoleBindingStageScope[]
 
   @@unique([id, tenantId])
   @@unique([id, tenantId, factoryId])
@@ -1957,25 +2077,32 @@ model MaintenanceTask {
 model ProductMeasurementSpecification {
   id                String                         @id @default(cuid())
   tenantId          String
+  factoryId         String?
   productId         String
   version           Int
   status            MeasurementSpecificationStatus @default(DRAFT)
   effectiveFrom     DateTime?
   createdByUserId   String
   activatedByUserId String?
+  sourceSpecificationId String?
+  sourceMetricDigest String?
   createdAt         DateTime                       @default(now())
   updatedAt         DateTime                       @updatedAt
 
   tenant      Tenant                     @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  factory     Factory?                    @relation(fields: [factoryId, tenantId], references: [id, tenantId], onDelete: Restrict)
   product     Product                    @relation(fields: [productId, tenantId], references: [id, tenantId], onDelete: Restrict)
   createdBy   User                       @relation("MeasurementSpecCreator", fields: [createdByUserId, tenantId], references: [id, tenantId], onDelete: Restrict)
   activatedBy User?                      @relation("MeasurementSpecActivator", fields: [activatedByUserId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  sourceSpecification ProductMeasurementSpecification? @relation("MeasurementSpecLineage", fields: [sourceSpecificationId, tenantId], references: [id, tenantId], onDelete: Restrict)
+  factoryCopies ProductMeasurementSpecification[] @relation("MeasurementSpecLineage")
   metrics     ProductMeasurementMetric[]
   rounds      InspectionRound[]
 
   @@unique([id, tenantId])
   @@unique([tenantId, productId, version])
-  @@index([tenantId, productId, status, effectiveFrom])
+  @@unique([tenantId, factoryId, sourceSpecificationId], map: "QualitySpec_factory_source_key")
+  @@index([tenantId, factoryId, productId, status, effectiveFrom], map: "QualitySpec_factory_lookup_idx")
 }
 
 model ProductMeasurementMetric {

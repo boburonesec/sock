@@ -57,6 +57,17 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: A0 compatibility baseline (offline)
+        run: |
+          pnpm test:a0
+          pnpm --filter @paypoq/shared exec tsc -p tsconfig.a0.json
+
+      - name: A1 auth provisioning regression (offline)
+        run: pnpm test:a1
+
+      - name: A2 scoped authorization regression (offline)
+        run: pnpm test:a2
+
       - name: Generate Prisma Client
         run: pnpm prisma:generate
 
@@ -71,6 +82,17 @@ jobs:
 
       - name: Build API
         run: pnpm api:build
+
+      - name: A2 disposable PostgreSQL constraints and backfill
+        env:
+          A2_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/paypoq_a2_ci?schema=public
+        run: |
+          psql -X -v ON_ERROR_STOP=1 postgresql://postgres:postgres@localhost:5432/postgres -c 'CREATE DATABASE paypoq_a2_ci'
+          trap "psql -X -v ON_ERROR_STOP=1 postgresql://postgres:postgres@localhost:5432/postgres -c 'DROP DATABASE IF EXISTS paypoq_a2_ci'" EXIT
+          DATABASE_URL="$A2_TEST_DATABASE_URL" pnpm prisma:migrate:deploy
+          pnpm --filter @paypoq/api a2:postgres-constraints
+          DATABASE_URL="$A2_TEST_DATABASE_URL" pnpm --filter @paypoq/api a2:postgres-backfill
+          DATABASE_URL="$A2_TEST_DATABASE_URL" pnpm --filter @paypoq/api a2:postgres-backfill
 
       - name: Build Web
         run: pnpm build
@@ -91,12 +113,18 @@ jobs:
           pnpm test:factory-tv-secret
           pnpm test:notification-contract
           pnpm --filter @paypoq/bot test:shutdown
+          pnpm test:shared-contracts
 
       - name: Mobile typecheck
-        run: pnpm mobile:typecheck
+        run: |
+          pnpm mobile:typecheck
+          pnpm --filter @paypoq/mobile exec tsc --noEmit -p tsconfig.a0.json
 
       - name: Mobile lint
         run: pnpm mobile:lint
+
+      - name: Mobile unit tests
+        run: pnpm mobile:test
 
       - name: Validate Expo config
         run: pnpm --filter @paypoq/mobile exec expo config --type public
@@ -144,6 +172,9 @@ jobs:
 
       - name: Run employee self-service smoke suite
         run: node apps/api/scripts/employee-self-service-smoke-test.mjs
+
+      - name: Run Mobile Wave 1 API acceptance
+        run: pnpm test:mobile-wave1-api
 
       - name: Stop API
         if: always()

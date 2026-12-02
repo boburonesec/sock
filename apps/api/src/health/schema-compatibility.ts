@@ -24,6 +24,9 @@ export const ESSENTIAL_TABLES = [
   'UserCredential',
   'RefreshSession',
   'Permission',
+  'UserRole',
+  'RolePermission',
+  'AuthorizationShadowStat',
   'PlatformAdmin',
 ] as const;
 
@@ -32,7 +35,8 @@ export type SchemaIncompatibilityReason =
   | 'essential-tables-missing'
   | 'failed-migrations'
   | 'pending-migrations'
-  | 'migrations-directory-missing';
+  | 'migrations-directory-missing'
+  | 'unsupported-auth-mode';
 
 export type SchemaCompatibility =
   | { ok: true }
@@ -143,6 +147,17 @@ export async function checkSchemaCompatibility(
     return { ok: false, reason: 'pending-migrations', names: pending };
   }
 
+  // An A2 binary must never serve a tenant whose authority was activated by
+  // a future binary. The A2 migration also blocks ENFORCED at the DB layer.
+  try {
+    const unsupported = await client.$queryRaw<Array<{ id: string }>>`
+      SELECT "id" FROM "Tenant" WHERE "authorizationMode" = 'ENFORCED' LIMIT 1
+    `;
+    if (unsupported.length > 0) return { ok: false, reason: 'unsupported-auth-mode', names: [] };
+  } catch {
+    return { ok: false, reason: 'database-unreachable', names: [] };
+  }
+
   return { ok: true };
 }
 
@@ -160,5 +175,7 @@ export function describeSchemaIncompatibility(result: Exclude<SchemaCompatibilit
       return `Database is missing migrations required by this build${names}; run prisma migrate deploy before starting the API.`;
     case 'migrations-directory-missing':
       return 'prisma/migrations was not found next to the API build, so required migrations cannot be verified.';
+    case 'unsupported-auth-mode':
+      return 'This API build cannot serve an enforced authorization mode.';
   }
 }

@@ -27,6 +27,48 @@ interface ApiClientOptions extends RequestInit {
 let accessToken: string | null = null;
 let activeFactoryId: string | null = null;
 let refreshSessionHandler: (() => Promise<boolean>) | null = null;
+let contextGeneration = 0;
+let contextIdentity = "";
+let contextBaseIdentity = "";
+const pending = new Set<AbortController>();
+const contextInvalidators = new Set<() => void>();
+const contextListeners = new Set<() => void>();
+
+export class StaleApiContextError extends Error {
+  constructor() { super("Request context changed."); this.name = "StaleApiContextError"; }
+}
+
+export const getApiContextGeneration = () => contextGeneration;
+export function subscribeApiContext(listener: () => void): () => void {
+  contextListeners.add(listener);
+  return () => { contextListeners.delete(listener); };
+}
+export function subscribeApiContextInvalidation(listener: () => void): () => void {
+  contextInvalidators.add(listener);
+  return () => { contextInvalidators.delete(listener); };
+}
+function invalidateApiContext() {
+  contextGeneration++;
+  for (const controller of pending) controller.abort();
+  for (const invalidate of contextInvalidators) invalidate();
+  for (const listener of contextListeners) listener();
+}
+export function setApiSessionContext(value: {
+  tenantId: string; user: { id: string }; activeFactoryId: string | null;
+  accessV2?: { authorizationRevision: string; mode: string };
+  permissions: string[]; roles: string[];
+} | null): void {
+  const base = value ? JSON.stringify([value.tenantId, value.user.id,
+    value.accessV2?.authorizationRevision ?? null,
+    value.accessV2?.mode ?? null, [...value.roles].sort(), [...value.permissions].sort()]) : "";
+  const identity = value ? `${base}|${value.activeFactoryId ?? "none"}` : "";
+  if (identity !== contextIdentity) {
+    contextBaseIdentity = base;
+    contextIdentity = identity;
+    activeFactoryId = value?.activeFactoryId ?? null;
+    invalidateApiContext();
+  }
+}
 
 export function setApiAccessToken(token: string | null): void {
   accessToken = token;
@@ -37,7 +79,11 @@ export function getApiAccessToken(): string | null {
 }
 
 export function setApiActiveFactoryId(factoryId: string | null): void {
-  activeFactoryId = factoryId;
+  if (activeFactoryId !== factoryId) {
+    activeFactoryId = factoryId;
+    contextIdentity = contextBaseIdentity ? `${contextBaseIdentity}|${factoryId ?? "none"}` : "";
+    invalidateApiContext();
+  }
 }
 
 export function setApiAuthRefreshHandler(handler: (() => Promise<boolean>) | null): void {
@@ -198,11 +244,23 @@ export async function apiClient<T>(
     options;
   const method = (requestOptions.method ?? "GET").toUpperCase();
   const tokenAtRequestTime = accessToken;
+  const originGeneration = contextGeneration;
+  const controller = new AbortController();
+  pending.add(controller);
+  if (requestOptions.signal?.aborted) controller.abort();
+  const abortFromCaller = () => controller.abort();
+  requestOptions.signal?.addEventListener("abort", abortFromCaller, { once: true });
+  const assertCurrent = () => {
+    if (originGeneration !== contextGeneration) throw new StaleApiContextError();
+  };
+  try {
   const response = await fetch(buildApiUrl(path), {
     ...requestOptions,
     credentials: "include",
+    signal: controller.signal,
     headers: buildHeaders(headers, skipAuth),
   });
+  assertCurrent();
 
   if (response.status === 401 && !skipAuthRefresh && refreshSessionHandler) {
     // If another concurrent request already refreshed the access token while this request
@@ -211,6 +269,7 @@ export async function apiClient<T>(
       const retryResponse = await fetch(buildApiUrl(path), {
         ...requestOptions,
         credentials: "include",
+        signal: controller.signal,
         headers: buildHeaders(headers, skipAuth),
       });
 
@@ -218,6 +277,7 @@ export async function apiClient<T>(
         path,
         method,
         silentForbidden,
+        assertCurrent,
       });
     }
 
@@ -227,6 +287,7 @@ export async function apiClient<T>(
       const retryResponse = await fetch(buildApiUrl(path), {
         ...requestOptions,
         credentials: "include",
+        signal: controller.signal,
         headers: buildHeaders(headers, skipAuth),
       });
 
@@ -234,11 +295,16 @@ export async function apiClient<T>(
         path,
         method,
         silentForbidden,
+        assertCurrent,
       });
     }
   }
 
-  return parseApiResponse<T>(response, { path, method, silentForbidden });
+  return parseApiResponse<T>(response, { path, method, silentForbidden, assertCurrent });
+  } finally {
+    pending.delete(controller);
+    requestOptions.signal?.removeEventListener("abort", abortFromCaller);
+  }
 }
 
 function buildHeaders(headers: HeadersInit | undefined, skipAuth?: boolean): HeadersInit {
@@ -258,9 +324,10 @@ function buildHeaders(headers: HeadersInit | undefined, skipAuth?: boolean): Hea
 
 async function parseApiResponse<T>(
   response: Response,
-  meta: { path: string; method: string; silentForbidden?: boolean },
+  meta: { path: string; method: string; silentForbidden?: boolean; assertCurrent?: () => void },
 ): Promise<T> {
   const body = await readResponseBody(response);
+  meta.assertCurrent?.();
 
   if (!response.ok) {
     const error = new ApiError(response.status, response.statusText, body);

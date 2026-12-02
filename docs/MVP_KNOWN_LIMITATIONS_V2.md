@@ -78,8 +78,11 @@ scope. It is not a full ERP, accounting ledger, or IoT platform.
 
 ### Finance
 
-- No expense/advance multi-role hard split beyond shared `finance.write`
-  (workflow statuses exist; any finance writer can approve/pay)
+- Expense/advance approval and payment use the controller's separate permission
+  keys. The service blocks requester self-approval/self-payment except for the
+  named Owner override, recorded in audit metadata. A different requester may
+  still have the same approver and payer; a universal two-person rule is an open
+  product decision (PD01). See `A0_COMPATIBILITY_BASELINE.md`.
 - No payroll correction after period close
 - No taxes/VAT / full ledger
 - No bulk payroll payment UI
@@ -105,7 +108,10 @@ scope. It is not a full ERP, accounting ledger, or IoT platform.
 
 ### Mobile / bot
 
-- Mobile and Telegram remain secondary surfaces; web is primary for operators
+- Native Mobile is a first-class tenant client. Delivered capabilities, pending
+  write workflows and native-runtime evidence are tracked separately in
+  `WEB_MOBILE_PARITY_V1.md`. Telegram remains a linked-subject self-service
+  surface; its eligibility is distinct from operator permissions.
 
 ### Davomat / FaceID
 

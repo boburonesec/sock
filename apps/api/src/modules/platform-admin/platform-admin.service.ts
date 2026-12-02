@@ -112,7 +112,7 @@ export class PlatformAdminService {
         },
       });
 
-      await this.ensureDefaultRolesAndPermissions(tx, created.id);
+      await this.provisionInitialRolesAndPermissions(tx, created.id);
       await this.ensureDefaultExpenseCategories(tx, created.id);
       await this.createFactoryWithDefaults(tx, {
         tenantId: created.id,
@@ -170,8 +170,6 @@ export class PlatformAdminService {
       if (!tenant || tenant.deletedAt) {
         throw new NotFoundException('Tenant not found.');
       }
-
-      await this.ensureDefaultRolesAndPermissions(tx, tenantId);
 
       return this.createFactoryWithDefaults(tx, {
         tenantId,
@@ -309,8 +307,6 @@ export class PlatformAdminService {
         factory = createdDefault.factory;
       }
 
-      await this.ensureDefaultRolesAndPermissions(tx, tenantId);
-
       const ownerRole = await tx.role.findUnique({
         where: {
           tenantId_name: {
@@ -320,8 +316,14 @@ export class PlatformAdminService {
         },
       });
 
-      if (!ownerRole) {
-        throw new ConflictException('Owner role was not created.');
+      if (!ownerRole || ownerRole.deletedAt) {
+        throw new ConflictException('Owner role is not configured. Platform operator repair is required.');
+      }
+      const ownerGrantCount = await tx.rolePermission.count({
+        where: { tenantId, roleId: ownerRole.id, permission: { key: { in: [...PERMISSION_DEFINITIONS] } } },
+      });
+      if (ownerGrantCount === 0) {
+        throw new ConflictException('Owner permissions are not configured. Platform operator repair is required.');
       }
 
       const existingUser = await tx.user.findUnique({
@@ -688,10 +690,16 @@ export class PlatformAdminService {
     return tenant;
   }
 
-  private async ensureDefaultRolesAndPermissions(
+  private async provisionInitialRolesAndPermissions(
     tx: Prisma.TransactionClient,
     tenantId: string,
   ): Promise<void> {
+    // Called only inside the new-tenant creation transaction. A second call
+    // must not restore revoked grants or archived roles on an existing tenant.
+    const existingRoles = await tx.role.count({ where: { tenantId } });
+    if (existingRoles > 0) {
+      return;
+    }
     const permissionsByKey = new Map<string, string>();
 
     for (const key of PERMISSION_DEFINITIONS) {
@@ -715,6 +723,9 @@ export class PlatformAdminService {
         create: {
           tenantId,
           name: roleName,
+          // Only this fresh-tenant transaction establishes a protected Owner
+          // identity. Existing role names are never promoted by A2 backfill.
+          ...(roleName === 'Owner' ? { systemKey: 'OWNER' as const } : {}),
         },
         update: {
           deletedAt: null,
@@ -887,6 +898,9 @@ export class PlatformAdminService {
   }
 
   private toJson(value: unknown): Prisma.InputJsonValue {
-    return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
+    // A2 adds BIGINT revision fields to Tenant. Audit JSON must represent
+    // those exactly without changing the public tenant response contract.
+    return JSON.parse(JSON.stringify(value, (_key, item) =>
+      typeof item === 'bigint' ? item.toString() : item)) as Prisma.InputJsonValue;
   }
 }

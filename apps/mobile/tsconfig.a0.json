@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.json",
+  "files": ["scripts/access-v2-contract-types.ts"]
+}

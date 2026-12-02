@@ -1,0 +1,783 @@
+{
+  "status": "TARGET",
+  "approval": "Design proposal only; no runtime permission changes. Financial/product decisions remain open.",
+  "permissions": [
+    {
+      "key": "access.assignments.manage",
+      "group": "access",
+      "supportedScopes": [
+        "TENANT_ADMIN",
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "access.catalog.view",
+      "group": "access",
+      "supportedScopes": [
+        "TENANT_ADMIN",
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "access.effective.view",
+      "group": "access",
+      "supportedScopes": [
+        "TENANT_ADMIN",
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "access.roles.manage",
+      "group": "access",
+      "supportedScopes": [
+        "TENANT_ADMIN"
+      ],
+      "protectedOwnerOnly": true,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "advance.approve",
+      "group": "advance",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "advance.create",
+      "group": "advance",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "advance.pay",
+      "group": "advance",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "advance.view",
+      "group": "advance",
+      "supportedScopes": [
+        "FACTORY_ALL",
+        "SELF"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "attendance.view",
+      "group": "attendance",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "audit.view",
+      "group": "audit",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "catalog.manage",
+      "group": "catalog",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "catalog.view",
+      "group": "catalog",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "dashboard.view",
+      "group": "dashboard",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "employee.adjustments.manage",
+      "group": "employee",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "employee.adjustments.view",
+      "group": "employee",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "employees.salary.view",
+      "group": "employees",
+      "supportedScopes": [
+        "FACTORY_ALL",
+        "SELF"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "employees.view",
+      "group": "employees",
+      "supportedScopes": [
+        "FACTORY_ALL",
+        "SELF"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "employees.write",
+      "group": "employees",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "expense.approve",
+      "group": "expense",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "expense.cancel",
+      "group": "expense",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "expense.create",
+      "group": "expense",
+      "supportedScopes": [
+        "FACTORY_ALL",
+        "SELF"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "expense.pay",
+      "group": "expense",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "expense.view",
+      "group": "expense",
+      "supportedScopes": [
+        "FACTORY_ALL",
+        "SELF"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "finance.amounts.view",
+      "group": "finance",
+      "supportedScopes": [
+        "FACTORY_ALL",
+        "SELF"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "finance.summary.view",
+      "group": "finance",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "machines.rates.manage",
+      "group": "machines",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "machines.view",
+      "group": "machines",
+      "supportedScopes": [
+        "FACTORY_ALL",
+        "ASSIGNED"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "machines.write",
+      "group": "machines",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "maintenance.task.assign",
+      "group": "maintenance",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "maintenance.task.update",
+      "group": "maintenance",
+      "supportedScopes": [
+        "FACTORY_ALL",
+        "ASSIGNED"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "maintenance.view",
+      "group": "maintenance",
+      "supportedScopes": [
+        "FACTORY_ALL",
+        "ASSIGNED"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "organization.view",
+      "group": "organization",
+      "supportedScopes": [
+        "TENANT_ADMIN",
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "payroll.amounts.view",
+      "group": "payroll",
+      "supportedScopes": [
+        "FACTORY_ALL",
+        "SELF"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "payroll.approve",
+      "group": "payroll",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "payroll.calculate",
+      "group": "payroll",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "payroll.close",
+      "group": "payroll",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "payroll.pay",
+      "group": "payroll",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "payroll.rates.manage",
+      "group": "payroll",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "payroll.view",
+      "group": "payroll",
+      "supportedScopes": [
+        "FACTORY_ALL",
+        "SELF"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "production.activity.create",
+      "group": "production",
+      "supportedScopes": [
+        "FACTORY_ALL",
+        "SELECTED_STAGES"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "production.approve",
+      "group": "production",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "production.compensation.view",
+      "group": "production",
+      "supportedScopes": [
+        "FACTORY_ALL",
+        "SELECTED_STAGES",
+        "SELF"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "production.defect.create",
+      "group": "production",
+      "supportedScopes": [
+        "FACTORY_ALL",
+        "SELECTED_STAGES"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "production.legacy_intake.create",
+      "group": "production",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "production.movement.create",
+      "group": "production",
+      "supportedScopes": [
+        "FACTORY_ALL",
+        "SELECTED_STAGES"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "production.output.receive",
+      "group": "production",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "production.routes.manage",
+      "group": "production",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "production.routes.publish",
+      "group": "production",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "production.routes.view",
+      "group": "production",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "production.run.hold",
+      "group": "production",
+      "supportedScopes": [
+        "FACTORY_ALL",
+        "ASSIGNED"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "production.runs.manage",
+      "group": "production",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "production.shift.accept",
+      "group": "production",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "production.shift.submit",
+      "group": "production",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "production.stages.manage",
+      "group": "production",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "production.view",
+      "group": "production",
+      "supportedScopes": [
+        "FACTORY_ALL",
+        "SELECTED_STAGES",
+        "SELF"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "quality.configuration.manage",
+      "group": "quality",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "quality.measurements.write",
+      "group": "quality",
+      "supportedScopes": [
+        "FACTORY_ALL",
+        "ASSIGNED"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "quality.view",
+      "group": "quality",
+      "supportedScopes": [
+        "FACTORY_ALL",
+        "ASSIGNED"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "reports.view",
+      "group": "reports",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "sales.clients.manage",
+      "group": "sales",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "sales.delivery.create",
+      "group": "sales",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "sales.delivery.return",
+      "group": "sales",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "sales.orders.manage",
+      "group": "sales",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "sales.payments.record",
+      "group": "sales",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "sales.payments.reverse",
+      "group": "sales",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "sales.prices.manage",
+      "group": "sales",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "sales.prices.view",
+      "group": "sales",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "sales.view",
+      "group": "sales",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "settings.view",
+      "group": "settings",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "shifts.manage",
+      "group": "shifts",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "supplier.manage",
+      "group": "supplier",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "supplier.payments.record",
+      "group": "supplier",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "supplier.payments.review",
+      "group": "supplier",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "supplier.purchases.manage",
+      "group": "supplier",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "supplier.view",
+      "group": "supplier",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "telegram.configuration.manage",
+      "group": "telegram",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "telegram.configuration.view",
+      "group": "telegram",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "users.create",
+      "group": "users",
+      "supportedScopes": [
+        "FACTORY_ALL"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "warehouse.correction.create",
+      "group": "warehouse",
+      "supportedScopes": [
+        "FACTORY_ALL",
+        "SELECTED_WAREHOUSES"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "warehouse.material_receipt.create",
+      "group": "warehouse",
+      "supportedScopes": [
+        "FACTORY_ALL",
+        "SELECTED_WAREHOUSES"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "warehouse.receipt.create",
+      "group": "warehouse",
+      "supportedScopes": [
+        "FACTORY_ALL",
+        "SELECTED_WAREHOUSES"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "warehouse.threshold.manage",
+      "group": "warehouse",
+      "supportedScopes": [
+        "FACTORY_ALL",
+        "SELECTED_WAREHOUSES"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    },
+    {
+      "key": "warehouse.view",
+      "group": "warehouse",
+      "supportedScopes": [
+        "FACTORY_ALL",
+        "SELECTED_WAREHOUSES"
+      ],
+      "protectedOwnerOnly": false,
+      "notes": "Per-operation resource applicability remains required; a scope mode being listed does not make every endpoint support it. New catalogue requires A0 legacy/non-widening fixture review."
+    }
+  ]
+}

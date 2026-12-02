@@ -20,6 +20,8 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { RequestContext } from '../identity/request-context/request-context.types';
 import { requireActiveFactoryId } from '../identity/request-context/request-context.utils';
+import type { A3PwService } from '../identity/authorization/a3-pw.service';
+import type { PwSession } from '../identity/authorization/a3-pw.service';
 import {
   CreateDefectDto,
   CreateProductionBatchDto,
@@ -73,8 +75,19 @@ export class ProductionService {
   }
 
   async createRun(context: RequestContext, dto: CreateProductionRunDto) {
+    return this.createRunInternal(context, dto);
+  }
+
+  async createRunTarget(context: RequestContext, dto: CreateProductionRunDto, policy: A3PwService) {
+    return this.createRunInternal(context, dto, policy);
+  }
+
+  private async createRunInternal(context: RequestContext, dto: CreateProductionRunDto,
+    policy?: A3PwService) {
     const tenantId = context.tenantId; const factoryId = requireActiveFactoryId(context); const now = new Date();
-    return { data: await this.prisma.$transaction(async (tx) => {
+    const execute = async (tx: Prisma.TransactionClient, session?: PwSession) => {
+      if (policy && session) await policy.assertMachineForMutation(session, dto.machineId,
+        'production.runs.manage', tx, dto.workShiftId, undefined, true);
       const [machine, variant, operator, shift, assignments, openRun] = await Promise.all([
         tx.machine.findFirst({ where: { id: dto.machineId, tenantId, factoryId, status: 'ACTIVE', deletedAt: null } }),
         tx.productVariant.findFirst({ where: { id: dto.productVariantId, tenantId, deletedAt: null, product: { deletedAt: null } } }),
@@ -89,12 +102,29 @@ export class ProductionService {
       const run = await tx.productionRun.create({ data: { tenantId, factoryId, machineId: machine.id, productVariantId: variant.id, operatorEmployeeId: operator.id, mechanicEmployeeId: assignments[0].mechanicId, workShiftId: shift.id, status: ProductionRunStatus.RUNNING, startedAt: now, startedByUserId: context.userId, note: dto.note?.trim() } });
       await this.auditService.createWithTransaction(tx, { tenantId, factoryId, userId: context.userId, action: 'PRODUCTION_RUN_STARTED', entityType: 'ProductionRun', entityId: run.id, after: run, metadata: { mechanicAssignmentId: assignments[0].id } });
       return run;
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }) };
+    };
+    return { data: policy
+      ? await policy.authorizedTransaction(context, execute)
+      : await this.prisma.$transaction((tx) => execute(tx),
+          { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }) };
   }
 
   async changeRunStatus(context: RequestContext, id: string, dto: ChangeProductionRunStatusDto) {
+    return this.changeRunStatusInternal(context, id, dto, this.prisma);
+  }
+
+  async changeRunStatusTarget(context: RequestContext, id: string,
+    dto: ChangeProductionRunStatusDto, policy: A3PwService) {
+    return policy.authorizedTransaction(context, async (tx, session) => {
+      await policy.assertRunForMutation(session, id, 'production.runs.manage', tx);
+      return this.changeRunStatusInternal(context, id, dto, tx);
+    });
+  }
+
+  private async changeRunStatusInternal(context: RequestContext, id: string,
+    dto: ChangeProductionRunStatusDto, client: PrismaService | Prisma.TransactionClient) {
     const tenantId = context.tenantId; const factoryId = requireActiveFactoryId(context);
-    const run = await this.prisma.productionRun.findFirst({ where: { id, tenantId, factoryId } });
+    const run = await client.productionRun.findFirst({ where: { id, tenantId, factoryId } });
     if (!run) throw new NotFoundException('Production run topilmadi.');
     const allowed: Record<ProductionRunStatus, ProductionRunStatus[]> = {
       PLANNED: ['RUNNING', 'CANCELLED'], RUNNING: ['HOLD', 'STOPPED', 'COMPLETED'], HOLD: ['RUNNING', 'STOPPED', 'CANCELLED'], STOPPED: ['RUNNING', 'COMPLETED'], COMPLETED: [], CANCELLED: [],
@@ -103,15 +133,15 @@ export class ProductionService {
     // Atomic compare-and-swap: guards against a second concurrent status
     // change (e.g. STOPPED and COMPLETED both fired from RUNNING) silently
     // overwriting the loser's transition instead of failing with a conflict.
-    const { count } = await this.prisma.productionRun.updateMany({
+    const { count } = await client.productionRun.updateMany({
       where: { id, tenantId, factoryId, status: run.status },
       data: { status: dto.status, ...(dto.status === 'COMPLETED' || dto.status === 'CANCELLED' ? { endedAt: new Date(), endedByUserId: context.userId } : {}), ...(dto.status === 'RUNNING' && !run.startedAt ? { startedAt: new Date() } : {}) },
     });
     if (count === 0) {
-      const current = await this.prisma.productionRun.findFirst({ where: { id, tenantId, factoryId } });
+      const current = await client.productionRun.findFirst({ where: { id, tenantId, factoryId } });
       throw new ConflictException(`${current?.status ?? run.status} dan ${dto.status} ga o‘tish mumkin emas.`);
     }
-    return { data: await this.prisma.productionRun.findFirstOrThrow({ where: { id, tenantId, factoryId } }) };
+    return { data: await client.productionRun.findFirstOrThrow({ where: { id, tenantId, factoryId } }) };
   }
 
   async createRunIntake(context: RequestContext, runId: string, dto: CreateProductionRunIntakeDto) {
@@ -122,7 +152,62 @@ export class ProductionService {
       return { data: existing };
     }
     try {
-      return { data: await this.prisma.$transaction(async (tx) => {
+      return { data: await this.prisma.$transaction((tx) =>
+        this.createRunIntakeWrite(tx, context, runId, dto, now),
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }) };
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        const replay = await this.prisma.productionRunIntake.findUnique({ where: { tenantId_idempotencyKey: { tenantId, idempotencyKey: dto.idempotencyKey } }, include: { batch: true, activities: true } });
+        if (replay?.productionRunId === runId) return { data: replay };
+      }
+      throw error;
+    }
+  }
+
+  async createRunIntakeTarget(context: RequestContext, runId: string,
+    dto: CreateProductionRunIntakeDto, policy: A3PwService) {
+    const tenantId = context.tenantId; const factoryId = requireActiveFactoryId(context);
+    const replay = async (tx: Prisma.TransactionClient) => {
+      const existing = await tx.productionRunIntake.findUnique({
+        where: { tenantId_idempotencyKey: { tenantId, idempotencyKey: dto.idempotencyKey } },
+        include: { batch: true, activities: true },
+      });
+      if (!existing) return null;
+      if (existing.productionRunId !== runId || existing.factoryId !== factoryId ||
+          existing.quantity !== dto.quantity)
+        throw new ConflictException('Idempotency key boshqa payload uchun ishlatilgan.');
+      const marker = await tx.stageMovement.findFirst({ where: {
+        tenantId, factoryId, productionBatchId: existing.productionBatchId,
+      }, orderBy: { createdAt: 'asc' }, select: { note: true } });
+      if ((marker?.note ?? null) !== (dto.note?.trim() ?? null))
+        throw new ConflictException('Idempotency key boshqa payload uchun ishlatilgan.');
+      return existing;
+    };
+    const authorized = () => policy.authorizedTransaction(context, async (tx, session) => {
+      await policy.assertRunForMutation(session, runId, 'production.output.receive', tx, true);
+      const existing = await replay(tx);
+      if (existing) return { data: existing, replayed: true };
+      return { data: await this.createRunIntakeWrite(tx, context, runId, dto, new Date()), replayed: false };
+    });
+    try { return await authorized(); }
+    catch (error) {
+      const code = error && typeof error === 'object' && 'code' in error ? error.code : null;
+      if (code !== 'P2002' && code !== 'P2034' && code !== '40001') throw error;
+      // A unique-key/serialization loser may read the committed result, but
+      // only after fresh authorization. No business command is retried.
+      return policy.authorizedTransaction(context, async (tx, session) => {
+        await policy.assertRunForMutation(session, runId, 'production.output.receive', tx, true);
+        const existing = await replay(tx);
+        if (!existing) throw error;
+        return { data: existing, replayed: true };
+      });
+    }
+  }
+
+  /** Shared machine-output algorithm: batch, WIP, same-stage marker, two wage snapshots and audit. */
+  private async createRunIntakeWrite(tx: Prisma.TransactionClient, context: RequestContext,
+    runId: string, dto: CreateProductionRunIntakeDto, now: Date) {
+    const tenantId = context.tenantId; const factoryId = requireActiveFactoryId(context);
         const run = await tx.productionRun.findFirst({ where: { id: runId, tenantId, factoryId, status: ProductionRunStatus.RUNNING }, include: { productVariant: true, workShift: true } });
         if (!run) throw new ConflictException('Faqat RUNNING holatdagi run outputi qabul qilinadi.');
         const [firstStage, rates] = await Promise.all([
@@ -143,20 +228,22 @@ export class ProductionService {
         ] });
         await this.auditService.createWithTransaction(tx, { tenantId, factoryId, userId: context.userId, action: 'PRODUCTION_RUN_INTAKE_CREATED', entityType: 'ProductionRunIntake', entityId: intake.id, after: intake, metadata: { batchId: batch.id, stageMovementId: movement.id, mechanicEmployeeId: run.mechanicEmployeeId, operatorEmployeeId: run.operatorEmployeeId } });
         return tx.productionRunIntake.findUniqueOrThrow({ where: { id: intake.id }, include: { batch: true, activities: true } });
-      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }) };
-    } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        const replay = await this.prisma.productionRunIntake.findUnique({ where: { tenantId_idempotencyKey: { tenantId, idempotencyKey: dto.idempotencyKey } }, include: { batch: true, activities: true } });
-        if (replay?.productionRunId === runId) return { data: replay };
-      }
-      throw error;
-    }
   }
 
   async createBatch(
     context: RequestContext,
     dto: CreateProductionBatchDto,
   ): Promise<ProductionBatchCreationResponse> {
+    return this.createBatchInternal(context, dto);
+  }
+
+  async createBatchTarget(context: RequestContext, dto: CreateProductionBatchDto,
+    policy: A3PwService): Promise<ProductionBatchCreationResponse> {
+    return this.createBatchInternal(context, dto, policy);
+  }
+
+  private async createBatchInternal(context: RequestContext, dto: CreateProductionBatchDto,
+    policy?: A3PwService): Promise<ProductionBatchCreationResponse> {
     const tenantId = context.tenantId;
     const factoryId = requireActiveFactoryId(context);
     const now = new Date();
@@ -167,7 +254,8 @@ export class ProductionService {
       );
     }
 
-    const created = await this.prisma.$transaction(async (tx) => {
+    const execute = async (tx: Prisma.TransactionClient, session?: PwSession) => {
+      if (policy && session) policy.scope(session, 'production.legacy_intake.create', 'FACTORY');
       const [productVariant, firstStage, mechanic, machineOperator] =
         await Promise.all([
         tx.productVariant.findFirst({
@@ -328,7 +416,11 @@ export class ProductionService {
         stageInventory: mapStageInventoryResponse(stageInventory),
         stageMovement,
       };
-    });
+    };
+
+    const created = policy
+      ? await policy.authorizedTransaction(context, execute)
+      : await this.prisma.$transaction((tx) => execute(tx));
 
     return { data: created };
   }
@@ -336,6 +428,23 @@ export class ProductionService {
   async createStageMovement(
     context: RequestContext,
     dto: CreateStageMovementDto,
+  ): Promise<StageMovementCreationResponse> {
+    return this.createStageMovementInTransaction(context, dto);
+  }
+
+  /** Internal target entry point. The same business algorithm owns every write. */
+  async createStageMovementTarget(
+    context: RequestContext,
+    dto: CreateStageMovementDto,
+    policy: A3PwService,
+  ): Promise<StageMovementCreationResponse> {
+    return this.createStageMovementInTransaction(context, dto, policy);
+  }
+
+  private async createStageMovementInTransaction(
+    context: RequestContext,
+    dto: CreateStageMovementDto,
+    policy?: A3PwService,
   ): Promise<StageMovementCreationResponse> {
     const tenantId = context.tenantId;
     const factoryId = requireActiveFactoryId(context);
@@ -345,7 +454,8 @@ export class ProductionService {
       throw new ConflictException('Source and destination stages must be different.');
     }
 
-    const created = await this.prisma.$transaction(async (tx) => {
+    const execute = async (tx: Prisma.TransactionClient, authorize?: () => Promise<void>) => {
+      if (authorize) await authorize();
       const [productVariant, stages] = await Promise.all([
         tx.productVariant.findFirst({
           where: {
@@ -669,7 +779,13 @@ export class ProductionService {
         stageMovement,
         workerActivityCount: activityIds.length,
       };
-    });
+    };
+
+    const created = policy
+      ? await policy.authorizedTransaction(context, (tx, session) =>
+          execute(tx, () => policy.assertSourceStage(session, dto.sourceStageId,
+            'production.movement.create', tx)))
+      : await this.prisma.$transaction((tx) => execute(tx));
 
     return { data: created };
   }
@@ -678,11 +794,23 @@ export class ProductionService {
     context: RequestContext,
     dto: CreateWorkerActivityDto,
   ): Promise<WorkerActivityCreationResponse> {
+    return this.createWorkerActivityInternal(context, dto);
+  }
+
+  async createWorkerActivityTarget(context: RequestContext, dto: CreateWorkerActivityDto,
+    policy: A3PwService): Promise<WorkerActivityCreationResponse> {
+    return this.createWorkerActivityInternal(context, dto, policy);
+  }
+
+  private async createWorkerActivityInternal(context: RequestContext, dto: CreateWorkerActivityDto,
+    policy?: A3PwService): Promise<WorkerActivityCreationResponse> {
     const tenantId = context.tenantId;
     const factoryId = requireActiveFactoryId(context);
     const now = new Date();
 
-    const created = await this.prisma.$transaction(async (tx) => {
+    const execute = async (tx: Prisma.TransactionClient, session?: PwSession) => {
+      if (policy && session) await policy.assertWorkerActivitySource(session,
+        dto.stageId, dto.employeeId, tx);
       const [employee, stage, productVariant] = await Promise.all([
         tx.employee.findFirst({
           where: {
@@ -812,7 +940,11 @@ export class ProductionService {
       });
 
       return response;
-    });
+    };
+
+    const created = policy
+      ? await policy.authorizedTransaction(context, execute)
+      : await this.prisma.$transaction((tx) => execute(tx));
 
     return { data: created };
   }
@@ -821,11 +953,27 @@ export class ProductionService {
     context: RequestContext,
     dto: CreateDefectDto,
   ): Promise<DefectCreationResponse> {
+    return this.createDefectInternal(context, dto);
+  }
+
+  async createDefectTarget(context: RequestContext, dto: CreateDefectDto,
+    policy: A3PwService): Promise<DefectCreationResponse> {
+    return this.createDefectInternal(context, dto, policy);
+  }
+
+  private async createDefectInternal(context: RequestContext, dto: CreateDefectDto,
+    policy?: A3PwService): Promise<DefectCreationResponse> {
     const tenantId = context.tenantId;
     const factoryId = requireActiveFactoryId(context);
     const now = new Date();
 
-    const created = await this.prisma.$transaction(async (tx) => {
+    const execute = async (tx: Prisma.TransactionClient, session?: PwSession) => {
+      if (policy && session) {
+        const scope = policy.scope(session, 'production.defect.create', 'STAGE');
+        if (dto.stageId) await policy.assertSourceStage(session, dto.stageId,
+          'production.defect.create', tx);
+        else if (scope.kind !== 'ALL') throw new ForbiddenException('Bu amal uchun ruxsatingiz yo‘q.');
+      }
       const [employee, stage, productVariant] = await Promise.all([
         dto.employeeId
           ? tx.employee.findFirst({
@@ -912,7 +1060,10 @@ export class ProductionService {
       });
 
       return response;
-    });
+    };
+
+    const created = policy ? await policy.authorizedTransaction(context, execute)
+      : await this.prisma.$transaction((tx) => execute(tx));
 
     return { data: created };
   }
@@ -1248,23 +1399,42 @@ export class ProductionService {
   }
 
   async configureWarehouseHandoffStage(context: RequestContext, dto: ConfigureWarehouseHandoffStageDto) {
+    return this.configureWarehouseHandoffStageInternal(context, dto);
+  }
+
+  async configureWarehouseHandoffStageTarget(context: RequestContext,
+    dto: ConfigureWarehouseHandoffStageDto, policy: A3PwService) {
+    return this.configureWarehouseHandoffStageInternal(context, dto, policy);
+  }
+
+  private async configureWarehouseHandoffStageInternal(context: RequestContext,
+    dto: ConfigureWarehouseHandoffStageDto, policy?: A3PwService) {
     const tenantId = context.tenantId;
     const factoryId = requireActiveFactoryId(context);
-    const stage = await this.prisma.productionStage.findFirst({
-      where: { id: dto.productionStageId, tenantId, factoryId, deletedAt: null },
-      select: { id: true, name: true, sortOrder: true },
-    });
-    if (!stage) throw new BadRequestException('Tanlangan faol bosqich ushbu fabrikaga tegishli emas.');
-    const before = await this.prisma.factory.findUnique({ where: { id: factoryId }, select: { warehouseHandoffStageId: true } });
-    await this.prisma.$transaction(async (tx) => {
+    const execute = async (tx: Prisma.TransactionClient, session?: PwSession) => {
+      if (policy && session) {
+        policy.scope(session, 'production.approve', 'FACTORY');
+        const rows = await tx.$queryRaw<Array<{ id: string }>>`
+          SELECT "id" FROM "Factory" WHERE "id" = ${factoryId}
+            AND "tenantId" = ${tenantId} AND "deletedAt" IS NULL FOR UPDATE`;
+        if (rows.length !== 1) throw new NotFoundException('Factory topilmadi.');
+      }
+      const stage = await tx.productionStage.findFirst({
+        where: { id: dto.productionStageId, tenantId, factoryId, deletedAt: null },
+        select: { id: true, name: true, sortOrder: true },
+      });
+      if (!stage) throw new BadRequestException('Tanlangan faol bosqich ushbu fabrikaga tegishli emas.');
+      const before = await tx.factory.findUnique({ where: { id: factoryId }, select: { warehouseHandoffStageId: true } });
       await tx.factory.update({ where: { id: factoryId }, data: { warehouseHandoffStageId: stage.id } });
       await this.auditService.createWithTransaction(tx, {
         tenantId, factoryId, userId: context.userId,
         action: 'WAREHOUSE_HANDOFF_STAGE_CONFIGURED', entityType: 'Factory', entityId: factoryId,
         before, after: { warehouseHandoffStageId: stage.id },
       });
-    });
-    return { data: stage };
+      return stage;
+    };
+    return { data: policy ? await policy.authorizedTransaction(context, execute)
+      : await this.prisma.$transaction((tx) => execute(tx)) };
   }
 
   async getShiftReconciliations(context: RequestContext) {
@@ -1276,12 +1446,50 @@ export class ProductionService {
     }) };
   }
 
+  private async assertShiftForMutation(policy: A3PwService, session: PwSession,
+    tx: Prisma.TransactionClient, tenantId: string, factoryId: string,
+    workShiftId: string, action: 'production.shift.submit' | 'production.shift.accept') {
+    policy.scope(session, action, 'FACTORY');
+    const factory = await tx.$queryRaw<Array<{ id: string }>>`
+      SELECT "id" FROM "Factory" WHERE "id" = ${factoryId}
+        AND "tenantId" = ${tenantId} AND "deletedAt" IS NULL FOR UPDATE`;
+    if (factory.length !== 1) throw new NotFoundException('Factory topilmadi.');
+    const shift = await tx.$queryRaw<Array<{ id: string }>>`
+      SELECT "id" FROM "WorkShift" WHERE "id" = ${workShiftId}
+        AND "tenantId" = ${tenantId} AND "factoryId" = ${factoryId}
+        AND "deletedAt" IS NULL FOR UPDATE`;
+    if (shift.length !== 1) throw new NotFoundException('Smena topilmadi.');
+  }
+
+  private async lockShiftReconciliation(tx: Prisma.TransactionClient,
+    tenantId: string, factoryId: string, workShiftId: string, workDate: Date) {
+    await tx.$queryRaw<Array<{ id: string }>>`
+      SELECT "id" FROM "ShiftReconciliation"
+      WHERE "tenantId" = ${tenantId} AND "factoryId" = ${factoryId}
+        AND "workShiftId" = ${workShiftId} AND "workDate" = ${workDate} FOR UPDATE`;
+  }
+
   async submitShiftReconciliation(context: RequestContext, dto: ShiftReconciliationDto) {
+    return this.submitShiftReconciliationInternal(context, dto);
+  }
+
+  async submitShiftReconciliationTarget(context: RequestContext,
+    dto: ShiftReconciliationDto, policy: A3PwService) {
+    return this.submitShiftReconciliationInternal(context, dto, policy);
+  }
+
+  private async submitShiftReconciliationInternal(context: RequestContext,
+    dto: ShiftReconciliationDto, policy?: A3PwService) {
     const tenantId = context.tenantId; const factoryId = requireActiveFactoryId(context);
     const workDate = this.parseWorkDate(dto.workDate);
-    const readiness = await this.evaluateShiftReadiness(tenantId, factoryId, dto.workShiftId, workDate);
-    if (readiness.blockers.length) throw new ConflictException('Smena topshirishga tayyor emas. To\u2018xtatadigan muammolarni bartaraf qiling.');
-    return { data: await this.prisma.$transaction(async (tx) => {
+    const legacyReadiness = policy ? null : await this.evaluateShiftReadiness(tenantId, factoryId, dto.workShiftId, workDate);
+    if (legacyReadiness?.blockers.length) throw new ConflictException('Smena topshirishga tayyor emas. To\u2018xtatadigan muammolarni bartaraf qiling.');
+    const execute = async (tx: Prisma.TransactionClient, session?: PwSession) => {
+      if (policy && session) await this.assertShiftForMutation(policy, session, tx, tenantId,
+        factoryId, dto.workShiftId, 'production.shift.submit');
+      const readiness = legacyReadiness ?? await this.evaluateShiftReadiness(tenantId, factoryId, dto.workShiftId, workDate, tx);
+      if (readiness.blockers.length) throw new ConflictException('Smena topshirishga tayyor emas. To\u2018xtatadigan muammolarni bartaraf qiling.');
+      if (policy) await this.lockShiftReconciliation(tx, tenantId, factoryId, dto.workShiftId, workDate);
       const existing = await tx.shiftReconciliation.findUnique({ where: { tenantId_factoryId_workShiftId_workDate: { tenantId, factoryId, workShiftId: dto.workShiftId, workDate } } });
       if (existing?.status === 'ACCEPTED') throw new ConflictException('Qabul qilingan smenani qayta ochib bo‘lmaydi.');
       if (existing?.status === 'READY_FOR_HANDOVER') return { ...existing, readiness };
@@ -1303,37 +1511,73 @@ export class ProductionService {
       }
       await this.auditService.createWithTransaction(tx, { tenantId, factoryId, userId: context.userId, action: 'SHIFT_RECONCILIATION_SUBMITTED', entityType: 'ShiftReconciliation', entityId: record.id, after: record, metadata: readiness });
       return { ...record, readiness };
-    }) };
+    };
+    return { data: policy ? await policy.authorizedTransaction(context, execute)
+      : await this.prisma.$transaction((tx) => execute(tx)) };
   }
 
   async returnShiftReconciliation(context: RequestContext, dto: ShiftReconciliationReasonDto) {
+    return this.returnShiftReconciliationInternal(context, dto);
+  }
+  async returnShiftReconciliationTarget(context: RequestContext,
+    dto: ShiftReconciliationReasonDto, policy: A3PwService) {
+    return this.returnShiftReconciliationInternal(context, dto, policy);
+  }
+  private async returnShiftReconciliationInternal(context: RequestContext,
+    dto: ShiftReconciliationReasonDto, policy?: A3PwService) {
     const tenantId = context.tenantId; const factoryId = requireActiveFactoryId(context); const workDate = this.parseWorkDate(dto.workDate);
-    const existing = await this.prisma.shiftReconciliation.findUnique({ where: { tenantId_factoryId_workShiftId_workDate: { tenantId, factoryId, workShiftId: dto.workShiftId, workDate } } });
-    if (!existing || existing.status !== 'READY_FOR_HANDOVER') throw new ConflictException('Faqat topshirishga tayyor smena tuzatishga qaytariladi.');
-    const updated = await this.prisma.$transaction(async (tx) => {
+    const legacyExisting = policy ? null : await this.prisma.shiftReconciliation.findUnique({ where: { tenantId_factoryId_workShiftId_workDate: { tenantId, factoryId, workShiftId: dto.workShiftId, workDate } } });
+    if (!policy && (!legacyExisting || legacyExisting.status !== 'READY_FOR_HANDOVER')) throw new ConflictException('Faqat topshirishga tayyor smena tuzatishga qaytariladi.');
+    const execute = async (tx: Prisma.TransactionClient, session?: PwSession) => {
+      if (policy && session) {
+        await this.assertShiftForMutation(policy, session, tx, tenantId,
+          factoryId, dto.workShiftId, 'production.shift.submit');
+        await this.lockShiftReconciliation(tx, tenantId, factoryId, dto.workShiftId, workDate);
+      }
+      const existing = legacyExisting ?? await tx.shiftReconciliation.findUnique({ where: { tenantId_factoryId_workShiftId_workDate: { tenantId, factoryId, workShiftId: dto.workShiftId, workDate } } });
+      if (!existing || existing.status !== 'READY_FOR_HANDOVER') throw new ConflictException('Faqat topshirishga tayyor smena tuzatishga qaytariladi.');
       const changed = await tx.shiftReconciliation.updateMany({ where: { id: existing.id, tenantId, factoryId, status: 'READY_FOR_HANDOVER' }, data: { status: 'OPEN', returnedByUserId: context.userId, returnedAt: new Date(), returnReason: dto.reason } });
       if (changed.count !== 1) throw new ConflictException('Smena holati boshqa foydalanuvchi tomonidan o‘zgartirilgan.');
       const record = await tx.shiftReconciliation.findUniqueOrThrow({ where: { id: existing.id } });
       await this.auditService.createWithTransaction(tx, { tenantId, factoryId, userId: context.userId, action: 'SHIFT_RECONCILIATION_RETURNED', entityType: 'ShiftReconciliation', entityId: existing.id, before: existing, after: record, metadata: { reason: dto.reason } });
       return record;
-    });
-    return { data: updated };
+    };
+    return { data: policy ? await policy.authorizedTransaction(context, execute)
+      : await this.prisma.$transaction((tx) => execute(tx)) };
   }
 
   async acceptShiftReconciliation(context: RequestContext, dto: ShiftReconciliationReasonDto) {
+    return this.acceptShiftReconciliationInternal(context, dto);
+  }
+  async acceptShiftReconciliationTarget(context: RequestContext,
+    dto: ShiftReconciliationReasonDto, policy: A3PwService) {
+    return this.acceptShiftReconciliationInternal(context, dto, policy);
+  }
+  private async acceptShiftReconciliationInternal(context: RequestContext,
+    dto: ShiftReconciliationReasonDto, policy?: A3PwService) {
     const tenantId = context.tenantId; const factoryId = requireActiveFactoryId(context); const workDate = this.parseWorkDate(dto.workDate);
-    const readiness = await this.evaluateShiftReadiness(tenantId, factoryId, dto.workShiftId, workDate);
-    if (readiness.blockers.length) throw new ConflictException('Smena qabul qilishga tayyor emas. To‘xtatadigan muammolarni bartaraf qiling.');
-    const existing = await this.prisma.shiftReconciliation.findUnique({ where: { tenantId_factoryId_workShiftId_workDate: { tenantId, factoryId, workShiftId: dto.workShiftId, workDate } } });
-    if (!existing || existing.status !== 'READY_FOR_HANDOVER') throw new ConflictException('Smena avval topshirishga tayyor holatiga o‘tkazilishi kerak.');
-    const updated = await this.prisma.$transaction(async (tx) => {
+    const legacyReadiness = policy ? null : await this.evaluateShiftReadiness(tenantId, factoryId, dto.workShiftId, workDate);
+    if (legacyReadiness?.blockers.length) throw new ConflictException('Smena qabul qilishga tayyor emas. To‘xtatadigan muammolarni bartaraf qiling.');
+    const legacyExisting = policy ? null : await this.prisma.shiftReconciliation.findUnique({ where: { tenantId_factoryId_workShiftId_workDate: { tenantId, factoryId, workShiftId: dto.workShiftId, workDate } } });
+    if (!policy && (!legacyExisting || legacyExisting.status !== 'READY_FOR_HANDOVER')) throw new ConflictException('Smena avval topshirishga tayyor holatiga o‘tkazilishi kerak.');
+    const execute = async (tx: Prisma.TransactionClient, session?: PwSession) => {
+      if (policy && session) {
+        await this.assertShiftForMutation(policy, session, tx, tenantId,
+          factoryId, dto.workShiftId, 'production.shift.accept');
+        await this.lockShiftReconciliation(tx, tenantId, factoryId, dto.workShiftId, workDate);
+      }
+      const readiness = legacyReadiness ?? await this.evaluateShiftReadiness(tenantId, factoryId, dto.workShiftId, workDate, tx);
+      if (readiness.blockers.length) throw new ConflictException('Smena qabul qilishga tayyor emas. To‘xtatadigan muammolarni bartaraf qiling.');
+      const existing = legacyExisting ?? await tx.shiftReconciliation.findUnique({ where: { tenantId_factoryId_workShiftId_workDate: { tenantId, factoryId, workShiftId: dto.workShiftId, workDate } } });
+      if (!existing || existing.status !== 'READY_FOR_HANDOVER') throw new ConflictException('Smena avval topshirishga tayyor holatiga o‘tkazilishi kerak.');
       const changed = await tx.shiftReconciliation.updateMany({ where: { id: existing.id, tenantId, factoryId, status: 'READY_FOR_HANDOVER' }, data: { status: 'ACCEPTED', acceptedByUserId: context.userId, acceptedAt: new Date(), warningAcknowledgment: readiness.warnings.length ? dto.reason : null } });
       if (changed.count !== 1) throw new ConflictException('Smena holati boshqa foydalanuvchi tomonidan o‘zgartirilgan.');
       const record = await tx.shiftReconciliation.findUniqueOrThrow({ where: { id: existing.id } });
       await this.auditService.createWithTransaction(tx, { tenantId, factoryId, userId: context.userId, action: 'SHIFT_RECONCILIATION_ACCEPTED', entityType: 'ShiftReconciliation', entityId: existing.id, before: existing, after: record, metadata: { readiness, warningAcknowledgment: readiness.warnings.length ? dto.reason : null } });
-      return record;
-    });
-    return { data: { ...updated, readiness } };
+      return { ...record, readiness };
+    };
+    return { data: policy ? await policy.authorizedTransaction(context, execute)
+      : await this.prisma.$transaction((tx) => execute(tx)) };
   }
 
   async getCorrectionRequests(context: RequestContext) {
@@ -1429,30 +1673,30 @@ export class ProductionService {
     return { data: { currentWorkShift, message: currentWorkShift ? null : 'Akkauntingizga faol smena biriktirilmagan. Davom etish uchun smenani tanlang.' } };
   }
 
-  private async evaluateShiftReadiness(tenantId: string, factoryId: string, workShiftId: string, workDate: Date) {
-    const shift = await this.prisma.workShift.findFirst({ where: { id: workShiftId, tenantId, factoryId, deletedAt: null } });
+  private async evaluateShiftReadiness(tenantId: string, factoryId: string, workShiftId: string, workDate: Date, client: PrismaService | Prisma.TransactionClient = this.prisma) {
+    const shift = await client.workShift.findFirst({ where: { id: workShiftId, tenantId, factoryId, deletedAt: null } });
     if (!shift) throw new BadRequestException('Smena ushbu fabrikaga tegishli emas.');
-    const factory = await this.prisma.factory.findFirst({ where: { id: factoryId, tenantId }, select: { warehouseHandoffStage: { select: { id: true, deletedAt: true } } } });
+    const factory = await client.factory.findFirst({ where: { id: factoryId, tenantId }, select: { warehouseHandoffStage: { select: { id: true, deletedAt: true } } } });
     const checks: Array<{ code: string; label: string; status: 'READY' | 'BLOCKER' | 'WARNING'; detail: string; action: string }> = [];
     const add = (code: string, label: string, status: 'READY' | 'BLOCKER' | 'WARNING', detail: string, action: string) => checks.push({ code, label, status, detail, action });
     const handoffReady = Boolean(factory?.warehouseHandoffStage && !factory.warehouseHandoffStage.deletedAt);
     add('WAREHOUSE_HANDOFF_CONFIGURED', 'Omborga topshirish bosqichi', handoffReady ? 'READY' : 'BLOCKER', handoffReady ? 'Bosqich sozlangan.' : 'Omborga topshirish bosqichi sozlanmagan.', handoffReady ? 'Amal talab qilinmaydi.' : 'Manager yoki Owner «Ishlab chiqarish» sahifasidagi «Smena yakuni» bo‘limida omborga topshirish bosqichini tanlashi kerak.');
     const [openRuns, openMovementCorrections] = await Promise.all([
-      this.prisma.productionRun.count({ where: { tenantId, factoryId, workShiftId, status: { in: ['PLANNED', 'RUNNING', 'STOPPED', 'HOLD'] } } }),
-      this.prisma.correctionRequest.count({ where: { tenantId, factoryId, domain: 'PRODUCTION_MOVEMENT', status: 'OPEN' } }),
+      client.productionRun.count({ where: { tenantId, factoryId, workShiftId, status: { in: ['PLANNED', 'RUNNING', 'STOPPED', 'HOLD'] } } }),
+      client.correctionRequest.count({ where: { tenantId, factoryId, domain: 'PRODUCTION_MOVEMENT', status: 'OPEN' } }),
     ]);
     add('OPEN_PRODUCTION_RUNS', 'Ochiq ishlab chiqarish jarayonlari', openRuns ? 'BLOCKER' : 'READY', openRuns ? `Yopilmagan jarayonlar soni: ${openRuns}.` : 'Barcha jarayonlar yopilgan.', openRuns ? 'Jarayonlarni yakunlang yoki bekor qiling.' : 'Amal talab qilinmaydi.');
     add('PRODUCTION_QUANTITY_CONSISTENCY', 'Ishlab chiqarish miqdori', openMovementCorrections ? 'BLOCKER' : 'READY', openMovementCorrections ? `Ochiq tuzatish so‘rovlari soni: ${openMovementCorrections}.` : 'Ochiq miqdor tuzatish so‘rovi yo‘q.', openMovementCorrections ? 'Manager bilan tuzatish so‘rovlarini yoping.' : 'Amal talab qilinmaydi.');
     if (factory?.warehouseHandoffStage) {
-      const waiting = await this.prisma.stageInventory.aggregate({ where: { tenantId, factoryId, productionStageId: factory.warehouseHandoffStage.id, quantity: { gt: 0 } }, _sum: { quantity: true } });
+      const waiting = await client.stageInventory.aggregate({ where: { tenantId, factoryId, productionStageId: factory.warehouseHandoffStage.id, quantity: { gt: 0 } }, _sum: { quantity: true } });
       const quantity = waiting._sum.quantity ?? 0;
       add('WAREHOUSE_RECEIPT_COMPLETE', 'Tayyor mahsulotni omborga topshirish', quantity > 0 ? 'BLOCKER' : 'READY', quantity > 0 ? `Ombor qabul qilmagan tayyor mahsulot: ${quantity} dona.` : 'Topshirilishi kerak bo‘lgan tayyor mahsulot qolmagan.', quantity > 0 ? 'Ombor qabulini yakunlang.' : 'Amal talab qilinmaydi.');
     }
     const nextDay = new Date(workDate); nextDay.setUTCDate(nextDay.getUTCDate() + 1);
-    const intakes = await this.prisma.productionRunIntake.findMany({ where: { tenantId, productionRun: { factoryId, workShiftId }, createdAt: { gte: workDate, lt: nextDay } }, select: { id: true, activities: { select: { id: true } } } });
+    const intakes = await client.productionRunIntake.findMany({ where: { tenantId, productionRun: { factoryId, workShiftId }, createdAt: { gte: workDate, lt: nextDay } }, select: { id: true, activities: { select: { id: true } } } });
     const missingRequiredActivity = intakes.filter((intake) => intake.activities.length < 2).length;
     add('REQUIRED_WORKER_ACTIVITY', 'Majburiy ishchi faoliyati', missingRequiredActivity ? 'BLOCKER' : 'READY', missingRequiredActivity ? `Faoliyati to‘liq yozilmagan stanok qabullari: ${missingRequiredActivity}.` : 'Majburiy faoliyat yozuvlari to‘liq.', missingRequiredActivity ? 'Stanok qabullaridagi ishchi faoliyatini to‘ldiring.' : 'Amal talab qilinmaydi.');
-    const defectCount = await this.prisma.defect.count({ where: { tenantId, factoryId, detectedAt: { gte: workDate, lt: nextDay } } });
+    const defectCount = await client.defect.count({ where: { tenantId, factoryId, detectedAt: { gte: workDate, lt: nextDay } } });
     add('DEFECT_REVIEW', 'Nuqsonlar nazorati', defectCount ? 'WARNING' : 'READY', defectCount ? `Shu kundagi nuqson yozuvlari: ${defectCount}. Tizim ularning yopilganini ishonchli aniqlay olmaydi.` : 'Shu kunda nuqson yozuvi yo‘q.', defectCount ? 'Manager nuqsonlarni tekshirib, sabab bilan tasdiqlaydi.' : 'Amal talab qilinmaydi.');
     return { checks, blockers: checks.filter((item) => item.status === 'BLOCKER'), warnings: checks.filter((item) => item.status === 'WARNING'), ready: checks.filter((item) => item.status === 'READY') };
   }
