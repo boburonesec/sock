@@ -38,3 +38,17 @@ export function resolveAttemptKey(
 
   return { signature, key: generate() };
 }
+
+/**
+ * UUID v4-shaped key for endpoints that require one (supplier payments). It is
+ * a de-duplication token, not a secret, so `Math.random` entropy is enough and
+ * no native crypto module is needed.
+ */
+export function createUuidV4Key(random: () => number = Math.random): string {
+  const nibbles = Array.from({ length: 32 }, () => Math.floor(random() * 16) & 0xf);
+  nibbles[12] = 4; // version 4
+  nibbles[16] = ((nibbles[16] ?? 0) & 0x3) | 0x8; // RFC 4122 variant
+  const hex = nibbles.map((nibble) => nibble.toString(16));
+  const s = hex.join("");
+  return `${s.slice(0, 8)}-${s.slice(8, 12)}-${s.slice(12, 16)}-${s.slice(16, 20)}-${s.slice(20)}`;
+}

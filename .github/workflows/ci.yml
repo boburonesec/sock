@@ -103,6 +103,7 @@ jobs:
       - name: Static regression tests
         run: |
           pnpm --filter @paypoq/api test:prisma-error-mapping
+          pnpm --filter @paypoq/api test:operator-messages
           pnpm --filter @paypoq/api test:startup-schema-gate
           pnpm --filter @paypoq/api test:trusted-proxy
           pnpm --filter @paypoq/web test:pilot-scope

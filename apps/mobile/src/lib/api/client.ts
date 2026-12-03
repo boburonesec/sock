@@ -113,6 +113,11 @@ export async function apiClient<T>(path: string, options: ApiClientOptions = {})
   }
 }
 
+/** A POST without a body (state transitions such as approve/cancel). */
+export function emptyPost(options: ApiClientOptions = {}): ApiClientOptions {
+  return { ...options, method: "POST" };
+}
+
 export function jsonBody(method: "POST" | "PATCH" | "PUT", body?: unknown, options: ApiClientOptions = {}): ApiClientOptions {
   const headers = new Headers(options.headers);
   headers.set("Content-Type", "application/json");

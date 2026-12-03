@@ -91,13 +91,103 @@ export const WAVE1_ENDPOINTS = {
 
 export type Wave1EndpointKey = keyof typeof WAVE1_ENDPOINTS;
 
+/**
+ * Waves 2–4 (Sales, Finance & People, Reports/Audit/Notifications) endpoint
+ * contract. Same semantics as WAVE1_ENDPOINTS and checked by the same gate.
+ * An entry with neither `all` nor `any` only requires an authenticated session.
+ */
+export const PARITY_ENDPOINTS = {
+  // Sales
+  salesSummary: { method: "GET", path: "/sales/summary", all: ["sales.view"] },
+  salesClients: { method: "GET", path: "/sales/clients", all: ["sales.view"] },
+  salesCreateClient: { method: "POST", path: "/sales/clients", all: ["sales.write"] },
+  salesUpdateClient: { method: "PATCH", path: "/sales/clients/:id", all: ["sales.write"] },
+  salesArchiveClient: { method: "POST", path: "/sales/clients/:id/archive", all: ["sales.write"] },
+  salesOrders: { method: "GET", path: "/sales/orders", all: ["sales.view"] },
+  salesCreateOrder: { method: "POST", path: "/sales/orders", all: ["sales.write"] },
+  salesUpdateOrder: { method: "PATCH", path: "/sales/orders/:id", all: ["sales.write"] },
+  salesCancelOrder: { method: "POST", path: "/sales/orders/:id/cancel", all: ["sales.write"] },
+  salesDeliverOrder: { method: "POST", path: "/sales/orders/:id/deliver", all: ["sales.write"] },
+  salesReturnDelivery: { method: "POST", path: "/sales/orders/:id/return-delivery", all: ["sales.write"] },
+  salesPayments: { method: "GET", path: "/sales/payments", all: ["sales.view"] },
+  salesCreatePayment: { method: "POST", path: "/sales/payments", all: ["sales.write"] },
+  salesReversePayment: { method: "POST", path: "/sales/payments/:id/reverse", all: ["sales.write"] },
+  salesDebts: { method: "GET", path: "/sales/debts", all: ["sales.view"] },
+  productVariantActivePrice: { method: "GET", path: "/product/variants/:variantId/active-price", any: ["sales.view", "sales.write"] },
+  telegramClientLinkToken: { method: "POST", path: "/telegram/link-tokens/clients/:clientId", all: ["sales.write"] },
+
+  // Finance
+  financeSummary: { method: "GET", path: "/finance/summary", all: ["finance.view"] },
+  financeExpenses: { method: "GET", path: "/finance/expenses", all: ["finance.view"] },
+  financeCreateExpense: { method: "POST", path: "/finance/expenses", all: ["finance.write"] },
+  financeApproveExpense: { method: "POST", path: "/finance/expenses/:id/approve", all: ["expense.approve"] },
+  financeRejectExpense: { method: "POST", path: "/finance/expenses/:id/reject", all: ["expense.approve"] },
+  financePayExpense: { method: "POST", path: "/finance/expenses/:id/pay", all: ["expense.pay"] },
+  financeCancelExpense: { method: "POST", path: "/finance/expenses/:id/cancel", all: ["finance.write"] },
+  financeExpenseCategories: { method: "GET", path: "/settings/expense-categories", any: ["settings.view", "finance.view", "finance.write"] },
+  financeAdvances: { method: "GET", path: "/finance/advances", all: ["finance.view"] },
+  financeCreateAdvance: { method: "POST", path: "/finance/advances", all: ["finance.write"] },
+  financeApproveAdvance: { method: "POST", path: "/finance/advances/:id/approve", all: ["expense.approve"] },
+  financeRejectAdvance: { method: "POST", path: "/finance/advances/:id/reject", all: ["expense.approve"] },
+  financePayAdvance: { method: "POST", path: "/finance/advances/:id/pay", all: ["expense.pay"] },
+  financeBonuses: { method: "GET", path: "/finance/bonuses", all: ["finance.view"] },
+  financeCreateBonus: { method: "POST", path: "/finance/bonuses", all: ["finance.write"] },
+  financePenalties: { method: "GET", path: "/finance/penalties", all: ["finance.view"] },
+  financeCreatePenalty: { method: "POST", path: "/finance/penalties", all: ["finance.write"] },
+  financePayrollPeriods: { method: "GET", path: "/finance/payroll-periods", all: ["finance.view"] },
+  financePayrollEmployees: { method: "GET", path: "/finance/payroll-employees", all: ["finance.view"] },
+  financeCreatePayrollPeriod: { method: "POST", path: "/finance/payroll-periods", all: ["finance.write"] },
+  financeCalculatePayroll: { method: "POST", path: "/finance/payroll-periods/:id/calculate", all: ["finance.write"] },
+  financeClosePayroll: { method: "POST", path: "/finance/payroll-periods/:id/close", all: ["finance.write"] },
+  financeApprovePayroll: { method: "POST", path: "/finance/payroll-periods/:id/approve", all: ["payroll.approve"] },
+  financePayPayroll: { method: "POST", path: "/finance/payroll-periods/:id/pay", all: ["expense.pay"] },
+  financePayrollItems: { method: "GET", path: "/finance/payroll-periods/:id/items", all: ["finance.view"] },
+  financePayrollReadiness: { method: "GET", path: "/finance/payroll-periods/:id/readiness", all: ["finance.view"] },
+
+  // Suppliers
+  supplierSuppliers: { method: "GET", path: "/supplier/suppliers", all: ["finance.view"] },
+  supplierCreate: { method: "POST", path: "/supplier/suppliers", all: ["finance.write"] },
+  supplierUpdate: { method: "PATCH", path: "/supplier/suppliers/:id", all: ["finance.write"] },
+  supplierArchive: { method: "POST", path: "/supplier/suppliers/:id/archive", all: ["finance.write"] },
+  supplierPurchases: { method: "GET", path: "/supplier/purchases", all: ["finance.view"] },
+  supplierCreatePurchase: { method: "POST", path: "/supplier/purchases", all: ["finance.write"] },
+  supplierPayments: { method: "GET", path: "/supplier/payments", all: ["finance.view"] },
+  supplierCreatePayment: { method: "POST", path: "/supplier/payments", all: ["finance.write"] },
+  supplierDebts: { method: "GET", path: "/supplier/debts", all: ["finance.view"] },
+  recoveryCreateSupplierCorrection: { method: "POST", path: "/recovery/correction-requests", all: ["finance.write"], enforcedBy: "service" },
+  recoveryResolveSupplierCorrection: { method: "POST", path: "/recovery/correction-requests/:id/resolve", all: ["expense.approve"], enforcedBy: "service" },
+
+  // Employees & attendance
+  employeesList: { method: "GET", path: "/employees", all: ["employees.view"] },
+  employeesCreate: { method: "POST", path: "/employees", all: ["employees.write"] },
+  employeesUpdate: { method: "PATCH", path: "/employees/:id", all: ["employees.write"] },
+  employeesInactivate: { method: "POST", path: "/employees/:id/inactivate", all: ["employees.write"] },
+  telegramEmployeeLinkToken: { method: "POST", path: "/telegram/link-tokens/employees/:employeeId", all: ["employees.write"] },
+  productStages: { method: "GET", path: "/product/stages", any: ["settings.view", "warehouse.view", "sales.view", "production.view"] },
+  settingsWorkShifts: { method: "GET", path: "/settings/work-shifts", any: ["settings.view", "employees.view", "production.view"] },
+  attendanceOverview: { method: "GET", path: "/attendance/overview", all: ["attendance.view"] },
+
+  // Reports, audit, notifications, profile
+  reportsOverview: { method: "GET", path: "/reports/overview", all: ["reports.view"] },
+  auditLogs: { method: "GET", path: "/audit/logs", all: ["audit.view"] },
+  notificationsList: { method: "GET", path: "/notifications" },
+  notificationsMarkRead: { method: "PATCH", path: "/notifications/:id/read" },
+  telegramMyLinkToken: { method: "POST", path: "/telegram/link-tokens/me" },
+} as const satisfies Record<string, EndpointContract>;
+
+export type ParityEndpointKey = keyof typeof PARITY_ENDPOINTS;
+
+/** Every tenant endpoint both clients use, keyed for capability checks. */
+export const TENANT_ENDPOINTS = { ...WAVE1_ENDPOINTS, ...PARITY_ENDPOINTS } as const;
+export type TenantEndpointKey = Wave1EndpointKey | ParityEndpointKey;
+
 /** True when the caller may use the endpoint (permission + Web UI role rule). */
 export function canUseEndpoint(
-  key: Wave1EndpointKey,
+  key: TenantEndpointKey,
   permissions: readonly string[],
   roles: readonly string[] = [],
 ): boolean {
-  const contract: EndpointContract = WAVE1_ENDPOINTS[key];
+  const contract: EndpointContract = TENANT_ENDPOINTS[key];
 
   if (contract.uiDeniedRoles?.some((role) => roles.includes(role))) {
     return false;

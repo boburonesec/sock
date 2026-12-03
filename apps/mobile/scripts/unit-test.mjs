@@ -8,7 +8,9 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { TENANT_AREAS, WAVE1_ENDPOINTS } from "@paypoq/shared";
+import { TENANT_AREAS, TENANT_ENDPOINTS } from "@paypoq/shared";
+import { validateAllocations } from "../src/features/finance/allocations.ts";
+import { optionalText, parseIsoDateInput } from "../src/features/sales/format.ts";
 import {
   combineLocalDateTime,
   localDateString,
@@ -24,7 +26,7 @@ import {
   formatStatus,
   shiftIsoDate,
 } from "../src/shared/utils/format.ts";
-import { createIdempotencyKey, resolveAttemptKey } from "../src/shared/utils/idempotency.ts";
+import { createIdempotencyKey, createUuidV4Key, resolveAttemptKey } from "../src/shared/utils/idempotency.ts";
 
 const mobileRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const appDir = join(mobileRoot, "app");
@@ -102,6 +104,48 @@ check("generated idempotency keys satisfy the API minimum and do not collide", (
   assert.equal(keys.size, 500);
   for (const key of keys) assert.ok(key.length >= 8, key);
   assert.equal(createIdempotencyKey(() => 0, () => 0).length >= 8, true);
+});
+
+check("supplier payment keys are RFC 4122 UUID v4 and unique", () => {
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+  const keys = new Set(Array.from({ length: 500 }, () => createUuidV4Key()));
+  assert.equal(keys.size, 500);
+  for (const key of keys) assert.match(key, uuid);
+  assert.match(createUuidV4Key(() => 0), uuid);
+  assert.match(createUuidV4Key(() => 0.9999999), uuid);
+});
+
+// --- Money allocation (exact, no floats) ------------------------------------
+
+check("payment allocations must add up exactly to the payment", () => {
+  const row = (key, targetId, amount) => ({ key, targetId, amount });
+  // A single row always takes the whole payment.
+  const single = validateAllocations("1500.50", [row(1, "a", "")]);
+  assert.equal(single.valid, true);
+  assert.deepEqual(single.amounts, ["1500.50"]);
+  // Split rows: 0.1 + 0.2 must equal 0.3 exactly (float would fail).
+  assert.equal(validateAllocations("0.3", [row(1, "a", "0.1"), row(2, "b", "0.2")]).valid, true);
+  const short = validateAllocations("1000", [row(1, "a", "400"), row(2, "b", "500")]);
+  assert.equal(short.valid, false);
+  assert.match(short.error, /teng bo'lishi kerak/);
+  const duplicate = validateAllocations("1000", [row(1, "a", "500"), row(2, "a", "500")]);
+  assert.equal(duplicate.valid, false);
+  assert.match(duplicate.error, /ikki marta/);
+  const missing = validateAllocations("1000", [row(1, "", "1000")]);
+  assert.equal(missing.valid, false);
+  assert.ok(missing.rowErrors[0].target);
+  const zero = validateAllocations("1000", [row(1, "a", "0"), row(2, "b", "1000")]);
+  assert.equal(zero.valid, false);
+  assert.equal(validateAllocations("1000", []).valid, false);
+});
+
+check("date and optional text inputs are normalised for the API", () => {
+  assert.equal(parseIsoDateInput(" 2026-02-28 "), "2026-02-28");
+  assert.equal(parseIsoDateInput("2026-02-30"), null);
+  assert.equal(parseIsoDateInput("28.02.2026"), null);
+  assert.equal(parseIsoDateInput(""), null);
+  assert.equal(optionalText("   "), null);
+  assert.equal(optionalText(" izoh "), "izoh");
 });
 
 // --- Formatting -------------------------------------------------------------
@@ -202,30 +246,71 @@ check("operational areas map to real areas and screens", () => {
 
 // --- Deep-route authorization -------------------------------------------------
 
-check("every operations screen enforces access itself (deep links)", () => {
-  const operationsDir = join(appDir, "(app)", "operations");
-  const screens = walk(operationsDir).filter(
-    (file) => file.endsWith(".tsx") && !file.endsWith("_layout.tsx"),
-  );
-  assert.ok(screens.length >= 25, `expected the Wave 1 screens, found ${screens.length}`);
-
+function assertScreensGuarded(dir, { minimum, hubs, expectedArea, unguarded = [] }) {
+  const screens = walk(dir).filter((file) => file.endsWith(".tsx") && !file.endsWith("_layout.tsx"));
+  assert.ok(screens.length >= minimum, `${relative(appDir, dir)}: expected ${minimum}+ screens, found ${screens.length}`);
   for (const file of screens) {
     const source = readFileSync(file, "utf8");
-    const name = relative(operationsDir, file);
-    if (name === "index.tsx") {
-      // The hub lists only allowed areas and shows an explicit denied state.
-      assert.match(source, /access\.area\(/, name);
+    const name = relative(dir, file);
+    if (hubs.includes(name)) {
+      // Hubs list only allowed areas and show an explicit denied state.
+      assert.match(source, /access\.area\(|useAccess\(\)\.area\(/, name);
       continue;
     }
-    const guard = source.match(/<AreaGuard\s+area="(\w+)"/) ?? source.match(/<AreaGuard[\s\S]*?area="(\w+)"/);
-    assert.ok(guard, `${name} is not wrapped in <AreaGuard>`);
-    const expectedArea = name.split("/")[0];
-    assert.equal(guard[1], expectedArea, `${name} guards the wrong area`);
-
-    const endpoint = source.match(/endpoint="(\w+)"/);
-    if (endpoint) {
-      assert.ok(WAVE1_ENDPOINTS[endpoint[1]], `${name} guards unknown endpoint ${endpoint[1]}`);
+    if (unguarded.includes(name)) continue;
+    const guard = source.match(/<AreaGuard[\s\S]*?area="(\w+)"/);
+    assert.ok(guard, `${relative(appDir, file)} is not wrapped in <AreaGuard>`);
+    assert.equal(guard[1], expectedArea(name), `${relative(appDir, file)} guards the wrong area`);
+    for (const endpoint of source.matchAll(/endpoint="(\w+)"/g)) {
+      assert.ok(TENANT_ENDPOINTS[endpoint[1]], `${name} guards unknown endpoint ${endpoint[1]}`);
     }
+  }
+}
+
+check("every operations screen enforces access itself (deep links)", () => {
+  assertScreensGuarded(join(appDir, "(app)", "operations"), {
+    minimum: 25,
+    hubs: ["index.tsx"],
+    expectedArea: (name) => name.split("/")[0],
+  });
+});
+
+check("every sales and finance screen enforces access itself (deep links)", () => {
+  assertScreensGuarded(join(appDir, "(app)", "sales"), { minimum: 11, hubs: ["index.tsx"], expectedArea: () => "sales" });
+  assertScreensGuarded(join(appDir, "(app)", "finance"), { minimum: 15, hubs: ["index.tsx"], expectedArea: () => "finance" });
+});
+
+check("management screens under More enforce their area; personal ones stay self-scoped", () => {
+  const personal = ["index.tsx", "profile.tsx", "notifications.tsx", "payroll.tsx", "activities.tsx", "advances.tsx"];
+  assertScreensGuarded(join(appDir, "(app)", "more"), {
+    minimum: 12,
+    hubs: [],
+    unguarded: personal,
+    expectedArea: (name) => name.split("/")[0].replace(/\.tsx$/, ""),
+  });
+  const hub = readFileSync(join(appDir, "(app)", "more", "index.tsx"), "utf8");
+  assert.match(hub, /access\.area\(/, "More hub must filter management tiles by area");
+});
+
+check("Mechanic Master is never offered for new employees", () => {
+  const form = readFileSync(join(appDir, "(app)", "more", "employees", "form.tsx"), "utf8");
+  const creatable = form.match(/CREATABLE_PROFILES = \[([^\]]*)\]/);
+  assert.ok(creatable, "CREATABLE_PROFILES not found");
+  assert.doesNotMatch(creatable[1], /MECHANIC_MASTER/);
+});
+
+check("mobile never parses money or quantity strings into floats", () => {
+  const suspicious = /(?:parseFloat|Number)\(\s*[\w.?]*(?:amount|Amount|price|Price|quantity|Quantity|total|Total|balance|Balance|debt|Debt)\b/;
+  // Only at the wire boundary where the API DTO takes a JSON number (Web sends the
+  // same); the value is validated as an exact decimal string first.
+  const allowed = new Set([
+    join("app", "(app)", "more", "employees", "form.tsx"),
+    join("app", "(app)", "operations", "machines", "piece-rate.tsx"),
+  ]);
+  for (const file of sourceFiles) {
+    const name = relative(mobileRoot, file);
+    if (allowed.has(name)) continue;
+    assert.doesNotMatch(readFileSync(file, "utf8"), suspicious, name);
   }
 });
 
@@ -234,7 +319,7 @@ check("every endpoint capability checked in the UI exists in the shared contract
   for (const file of sourceFiles) {
     for (const match of readFileSync(file, "utf8").matchAll(/\.can\("(\w+)"\)/g)) {
       found += 1;
-      assert.ok(WAVE1_ENDPOINTS[match[1]], `${relative(mobileRoot, file)} checks unknown endpoint ${match[1]}`);
+      assert.ok(TENANT_ENDPOINTS[match[1]], `${relative(mobileRoot, file)} checks unknown endpoint ${match[1]}`);
     }
   }
   assert.ok(found > 20, "expected permission checks to be found");

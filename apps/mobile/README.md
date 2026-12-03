@@ -99,9 +99,10 @@ apps/mobile/
 │   └── (app)/                     # 5 role-aware tabs, each a nested stack
 │       ├── home/                  # home, executive + operations dashboards
 │       ├── operations/            # production, machines, mechanic, warehouse
-│       ├── sales/                 # overview (Wave 2 adds the workflows)
-│       ├── finance/               # overview (Wave 3 adds the workflows)
-│       └── more/                  # profile, factory switch, self-service
+│       ├── sales/                 # overview, clients, orders, payments, debts
+│       ├── finance/               # expenses, advances, bonuses/penalties, payroll, suppliers
+│       └── more/                  # profile, notifications, employees, attendance,
+│                                  # reports, audit, self-service
 └── src/
     ├── lib/api/<domain>.ts        # API functions + query/mutation hooks
     ├── lib/api/query-keys.ts      # central keys + invalidation groups
@@ -251,6 +252,30 @@ changed during this blocked runtime effort.
 | Mechanic | Today's inspection rounds, quality issues, maintenance tasks | Enter measurements, recheck, hold run, start / complete task |
 | Warehouse | Stock overview, low stock, product + material stock, materials, movements, zones (with details) | Material receipt, stock correction |
 
+### Wave 2 — Sales
+
+| Area | Read | Write |
+| --- | --- | --- |
+| Clients | List, details, debts | Create, edit, archive, Telegram link code |
+| Orders | List, details | Create / edit (API applies the active price), cancel, deliver, return delivery |
+| Payments | List, details | Record payment with allocations (exact decimal split), reverse with reason |
+
+### Wave 3 — Finance & People
+
+| Area | Read | Write |
+| --- | --- | --- |
+| Expenses | List, details | Create, cancel; approve / reject / pay with SoD (requester cannot approve or pay own) |
+| Advances, bonuses, penalties | Lists, details | Create; advance approve / reject / pay (SoD) |
+| Payroll | Periods, readiness, items | Create, calculate, approve, pay, close (actions from shared rules) |
+| Suppliers | Suppliers, purchases, payments, debts | Create / edit / archive supplier, purchase, payment (UUID `Idempotency-Key`), payment correction request |
+| Employees | List, details | Create, edit, inactivate, Telegram link code (Mechanic Master is not creatable) |
+| Attendance | Monthly totals, per-employee, records | — |
+
+### Wave 4 (partial) — Reports, audit, notifications
+
+`more/reports`, `more/audit` (read-only), `more/notifications` (mark read),
+personal Telegram link code on `more/profile`.
+
 ### Dashboards and self-service
 
 - `home/executive`, `home/operations-summary`, `sales`, `finance`: read-only
@@ -262,13 +287,14 @@ changed during this blocked runtime effort.
 
 ## Not yet delivered
 
-Sales workflows (Wave 2), Finance & People (Wave 3), Settings / Reports /
-Notifications (Wave 4) — see the parity matrix. Also out of scope for now:
+Settings (Wave 4) stays on Web — see the parity matrix for the reason. Also out of scope for now:
 offline writes or a sync engine, push notifications, FaceID, camera, IoT.
 
 ## Validation status
 
 The app has been validated by static gates (typecheck, lint, unit, Android
 bundle export) and by exercising every Wave 1 endpoint against a real local
-API with each role. It has **not** been run on an iOS Simulator, Android
+API with each role (`pnpm test:mobile-wave1-api`); every Wave 2–4 endpoint
+(Sales, Finance, Suppliers, Employees, Attendance, Reports, Audit,
+Notifications) is exercised the same way by `pnpm test:mobile-parity-api`. It has **not** been run on an iOS Simulator, Android
 emulator or a physical device in this repository's automation.

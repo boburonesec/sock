@@ -32,23 +32,23 @@ A row is `COMPLETE` only when Mobile has every piece Web has:
 for a Web write workflow). `MISSING` = nothing on Mobile. `NOT APPLICABLE` = no
 tenant Web capability to match, or excluded by product decision.
 
-## Baseline (after Wave 1)
+## Baseline (after Waves 1–3 and Wave 4 reports/audit/notifications)
 
 | Domain | Groups | COMPLETE | PARTIAL | MISSING | N/A |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Identity / common | 6 | 1 | 3 | 1 | 1 |
+| Identity / common | 6 | 3 | 2 | 0 | 1 |
 | Dashboards | 2 | 2 | 0 | 0 | 0 |
-| Attendance | 1 | 0 | 0 | 1 | 0 |
-| Employees | 5 | 0 | 0 | 5 | 0 |
+| Attendance | 1 | 1 | 0 | 0 | 0 |
+| Employees | 5 | 4 | 1 | 0 | 0 |
 | Production | 12 | 11 | 0 | 0 | 1 |
 | Machines / Mechanic | 16 | 15 | 0 | 0 | 1 |
 | Warehouse | 6 | 6 | 0 | 0 | 0 |
-| Sales | 11 | 1 | 0 | 10 | 0 |
-| Finance | 11 | 1 | 0 | 10 | 0 |
-| Reports / Audit | 2 | 0 | 0 | 2 | 0 |
+| Sales | 11 | 11 | 0 | 0 | 0 |
+| Finance | 11 | 11 | 0 | 0 | 0 |
+| Reports / Audit | 2 | 2 | 0 | 0 | 0 |
 | Settings | 13 | 0 | 0 | 13 | 0 |
 | Excluded surfaces | 4 | 0 | 0 | 0 | 4 |
-| **Total** | **89** | **37** | **3** | **42** | **7** |
+| **Total** | **89** | **66** | **3** | **13** | **7** |
 
 The original source baseline counted 6 `COMPLETE` groups (login/session, navigation, two
 dashboards, sales and finance overviews) and every Production, Warehouse and
@@ -67,8 +67,8 @@ effective API permission (`packages/shared/src/endpoints.ts` for Wave 1).
 | Login, logout, session refresh/restore | `/login`, `stores/auth-store.ts` | Web: cookie `/auth/*`; Native: `POST /auth/native/login`, `/auth/native/refresh`, `/auth/native/logout`; shared `GET /auth/me` | credential/session validated by AuthService | PARTIAL | PR 01 source + local gates implemented; native OS/device acceptance pending |
 | Permission-aware navigation + deep-route guard | `lib/access-control.ts`, `lib/pilot-scope.ts` | `GET /auth/me` | per area | COMPLETE | Rules shared via `@paypoq/shared` (`access.ts`) |
 | Active factory switch | sidebar, topbar, `/profile` | fresh `GET /auth/me`, origin-bound `X-Factory-Id` | accessible factory | PARTIAL | PR 02 source + local integration implemented; native runtime acceptance pending |
-| Profile | `/profile` | `GET /auth/me`, `POST /telegram/link-tokens/me` | authenticated | PARTIAL | Wave 4: personal Telegram link code |
-| Notifications | `/notifications` | `GET /notifications`, `PATCH /notifications/:id/read` | authenticated | MISSING | Wave 4 |
+| Profile | `/profile` | `GET /auth/me`, `POST /telegram/link-tokens/me` | authenticated | COMPLETE | `more/profile` (account, factory switch, personal Telegram link code) |
+| Notifications | `/notifications` | `GET /notifications`, `PATCH /notifications/:id/read` | authenticated | COMPLETE | `more/notifications` |
 | Employee self-service (own work, payroll, advances) | — (Telegram bot) | `GET /mobile/employee/*` | linked employee | NOT APPLICABLE | Mobile-only capability; no Web screen to match |
 
 ### Dashboards
@@ -82,17 +82,17 @@ effective API permission (`packages/shared/src/endpoints.ts` for Wave 1).
 
 | Capability | Web route / component | API | Permission | Mobile | Parity action |
 | --- | --- | --- | --- | --- | --- |
-| Attendance overview | `/attendance` | `GET /attendance/overview` | `attendance.view` | MISSING | Wave 3 |
+| Attendance overview | `/attendance` | `GET /attendance/overview` | `attendance.view` | COMPLETE | `more/attendance` (month stepper, totals, per-employee, records) |
 
 ### Employees
 
 | Capability | Web route / component | API | Permission | Mobile | Parity action |
 | --- | --- | --- | --- | --- | --- |
-| Employee list + details (work, payroll, bonuses, penalties, advances tabs) | `/employees` | `GET /employees`, finance reads | `employees.view` | MISSING | Wave 3 |
-| Create / edit / inactivate employee | `/employees` drawer | `POST /employees`, `PATCH /employees/:id`, `POST /employees/:id/inactivate` | `employees.write` | MISSING | Wave 3 |
-| Employee Telegram link code | employee drawer | `POST /telegram/link-tokens/employees/:id` | `employees.write` | MISSING | Wave 3 |
-| Bonuses list | `/employees/bonuses` | `GET /finance/bonuses` | `finance.view` | MISSING | Wave 3 |
-| Penalties list | `/employees/penalties` | `GET /finance/penalties` | `finance.view` | MISSING | Wave 3 |
+| Employee list + details (work, payroll, bonuses, penalties, advances tabs) | `/employees` | `GET /employees`, finance reads | `employees.view` | PARTIAL | `more/employees`, `more/employees/[id]`: profile, shift, stages, account. Per-employee finance history tabs are not on the detail screen; the same records are in `finance/advances`, `finance/adjustments`, `finance/payroll` |
+| Create / edit / inactivate employee | `/employees` drawer | `POST /employees`, `PATCH /employees/:id`, `POST /employees/:id/inactivate` | `employees.write` | COMPLETE | `more/employees/form`, inactivate on `[id]` (Mechanic Master not creatable, see differences) |
+| Employee Telegram link code | employee drawer | `POST /telegram/link-tokens/employees/:id` | `employees.write` | COMPLETE | `more/employees/[id]` |
+| Bonuses list | `/employees/bonuses` | `GET /finance/bonuses` | `finance.view` | COMPLETE | `finance/adjustments` (under Finance tab) |
+| Penalties list | `/employees/penalties` | `GET /finance/penalties` | `finance.view` | COMPLETE | `finance/adjustments` (under Finance tab) |
 
 ### Production — Wave 1
 
@@ -148,41 +148,47 @@ effective API permission (`packages/shared/src/endpoints.ts` for Wave 1).
 | Capability | Web route / component | API | Permission | Mobile | Parity action |
 | --- | --- | --- | --- | --- | --- |
 | Sales overview | `/sales` | `GET /sales/summary` | `sales.view` | COMPLETE | `sales` |
-| Clients list + details | `/sales/clients` | `GET /sales/clients` | `sales.view` | MISSING | Wave 2 |
-| Create / edit / archive client | client drawer | `POST /sales/clients`, `PATCH …/:id`, `POST …/:id/archive` | `sales.write` | MISSING | Wave 2 |
-| Client Telegram link code | client drawer | `POST /telegram/link-tokens/clients/:id` | `sales.write` | MISSING | Wave 2 |
-| Orders list + details | `/sales/orders` | `GET /sales/orders` | `sales.view` | MISSING | Wave 2 |
-| Create / edit order (historical price) | order drawer | `POST /sales/orders`, `PATCH …/:id`, `GET /product/variants/:id/active-price` | `sales.write` | MISSING | Wave 2 |
-| Cancel order | orders module | `POST /sales/orders/:id/cancel` | `sales.write` | MISSING | Wave 2 |
-| Delivery confirmation / delivery return | delivery drawer | `POST /sales/orders/:id/deliver`, `…/return-delivery` | `sales.write` | MISSING | Wave 2 |
-| Payments list, details, create | `/sales/payments` | `GET/POST /sales/payments` | `sales.view` / `sales.write` | MISSING | Wave 2 |
-| Payment reversal | reverse dialog | `POST /sales/payments/:id/reverse` | `sales.write` | MISSING | Wave 2 |
-| Client debts | `/sales/debts` | `GET /sales/debts` | `sales.view` | MISSING | Wave 2 |
+| Clients list + details | `/sales/clients` | `GET /sales/clients` | `sales.view` | COMPLETE | `sales/clients`, `sales/clients/[id]` |
+| Create / edit / archive client | client drawer | `POST /sales/clients`, `PATCH …/:id`, `POST …/:id/archive` | `sales.write` | COMPLETE | `sales/clients/form`, archive on `[id]` |
+| Client Telegram link code | client drawer | `POST /telegram/link-tokens/clients/:id` | `sales.write` | COMPLETE | `sales/clients/[id]` |
+| Orders list + details | `/sales/orders` | `GET /sales/orders` | `sales.view` | COMPLETE | `sales/orders`, `sales/orders/[id]` |
+| Create / edit order (historical price) | order drawer | `POST /sales/orders`, `PATCH …/:id`, `GET /product/variants/:id/active-price` | `sales.write` | COMPLETE | `sales/orders/form` (price resolved by API; shown read-only) |
+| Cancel order | orders module | `POST /sales/orders/:id/cancel` | `sales.write` | COMPLETE | `sales/orders/[id]` (confirmation sheet) |
+| Delivery confirmation / delivery return | delivery drawer | `POST /sales/orders/:id/deliver`, `…/return-delivery` | `sales.write` | COMPLETE | `sales/orders/deliver`, return on `[id]` |
+| Payments list, details, create | `/sales/payments` | `GET/POST /sales/payments` | `sales.view` / `sales.write` | COMPLETE | `sales/payments`, `[id]`, `new` |
+| Payment reversal | reverse dialog | `POST /sales/payments/:id/reverse` | `sales.write` | COMPLETE | `sales/payments/[id]` (reason required) |
+| Client debts | `/sales/debts` | `GET /sales/debts` | `sales.view` | COMPLETE | `sales/debts` |
 
 ### Finance — Wave 3
 
 | Capability | Web route / component | API | Permission | Mobile | Parity action |
 | --- | --- | --- | --- | --- | --- |
 | Finance overview | `/finance` | `GET /finance/summary` | `finance.view` | COMPLETE | `finance` |
-| Expenses: list, create, cancel | `/finance/expenses` | `GET/POST /finance/expenses`, `…/:id/cancel` | `finance.view` / `finance.write` | MISSING | Wave 3 |
-| Expenses: approve, reject, pay (SoD) | expense card | `POST /finance/expenses/:id/approve`, `/reject`, `/pay` | `expense.approve`, `expense.pay` | MISSING | Wave 3 |
-| Advances: list, create | `/finance/advances` | `GET/POST /finance/advances` | `finance.view` / `finance.write` | MISSING | Wave 3 |
-| Advances: approve, reject, pay | advances table | `POST /finance/advances/:id/approve`, `/reject`, `/pay` | `expense.approve`, `expense.pay` | MISSING | Wave 3 |
-| Payroll periods: create, calculate, close, approve | `/finance/payroll` | `POST /finance/payroll-periods…` | `finance.write`, `payroll.approve` | MISSING | Wave 3 |
-| Payroll items + readiness | payroll module | `GET /finance/payroll-periods/:id/items`, `/readiness` | `finance.view` | MISSING | Wave 3 |
-| Payroll payment | payment drawer | `POST /finance/payroll-periods/:id/pay` | `expense.pay` | MISSING | Wave 3 |
-| Bonus / penalty adjustments | adjustment drawer | `POST /finance/bonuses`, `/penalties` | `finance.write` | MISSING | Wave 3 |
-| Suppliers + purchases | `/finance/suppliers` | `GET/POST /supplier/suppliers`, `PATCH`, `/archive`, `/purchases` | `finance.view` / `finance.write` | MISSING | Wave 3 |
-| Supplier payments, debts, payment correction request | supplier drawers | `GET/POST /supplier/payments`, `GET /supplier/debts`, `POST /recovery/correction-requests` | `finance.view` / `finance.write` | MISSING | Wave 3 |
+| Expenses: list, create, cancel | `/finance/expenses` | `GET/POST /finance/expenses`, `…/:id/cancel` | `finance.view` / `finance.write` | COMPLETE | `finance/expenses`, `[id]`, `new` |
+| Expenses: approve, reject, pay (SoD) | expense card | `POST /finance/expenses/:id/approve`, `/reject`, `/pay` | `expense.approve`, `expense.pay` | COMPLETE | `finance/expenses/[id]`; actions from shared `getVisibleExpenseActions` (SoD) |
+| Advances: list, create | `/finance/advances` | `GET/POST /finance/advances` | `finance.view` / `finance.write` | COMPLETE | `finance/advances`, `[id]`, `new` |
+| Advances: approve, reject, pay | advances table | `POST /finance/advances/:id/approve`, `/reject`, `/pay` | `expense.approve`, `expense.pay` | COMPLETE | `finance/advances/[id]`; shared `getVisibleAdvanceActions` (SoD) |
+| Payroll periods: create, calculate, close, approve | `/finance/payroll` | `POST /finance/payroll-periods…` | `finance.write`, `payroll.approve` | COMPLETE | `finance/payroll`, `[id]`; shared `getPayrollPeriodActions` |
+| Payroll items + readiness | payroll module | `GET /finance/payroll-periods/:id/items`, `/readiness` | `finance.view` | COMPLETE | `finance/payroll/[id]` |
+| Payroll payment | payment drawer | `POST /finance/payroll-periods/:id/pay` | `expense.pay` | COMPLETE | `finance/payroll/pay` |
+| Bonus / penalty adjustments | adjustment drawer | `POST /finance/bonuses`, `/penalties` | `finance.write` | COMPLETE | `finance/advances/new?kind=bonus|penalty` |
+| Suppliers + purchases | `/finance/suppliers` | `GET/POST /supplier/suppliers`, `PATCH`, `/archive`, `/purchases` | `finance.view` / `finance.write` | COMPLETE | `finance/suppliers`, `[id]`, `form`, `purchase-new` |
+| Supplier payments, debts, payment correction request | supplier drawers | `GET/POST /supplier/payments`, `GET /supplier/debts`, `POST /recovery/correction-requests` | `finance.view` / `finance.write` | COMPLETE | `finance/suppliers/payment-new` (UUID v4 `Idempotency-Key`), correction via shared sheet |
 
 ### Reports / Audit — Wave 4
 
 | Capability | Web route / component | API | Permission | Mobile | Parity action |
 | --- | --- | --- | --- | --- | --- |
-| Reports overview | `/reports` | `GET /reports/overview` | `reports.view` | MISSING | Wave 4 |
-| Audit log | `/audit` | `GET /audit/logs` | `audit.view` | MISSING | Wave 4 |
+| Reports overview | `/reports` | `GET /reports/overview` | `reports.view` | COMPLETE | `more/reports` |
+| Audit log | `/audit` | `GET /audit/logs` | `audit.view` | COMPLETE | `more/audit` (latest 100, search + entity filter; raw before/after JSON stays on Web) |
 
 ### Settings — Wave 4
+
+Settings stays `MISSING` on Native Mobile in this change: it is Owner/admin
+configuration (company users, products, prices, salary rates, Telegram and
+Factory TV credentials) that edits pricing and payroll inputs, which are frozen
+without explicit approval. Operators reach every daily workflow above; settings
+are done on Web until a dedicated, approved Settings wave.
 
 | Capability | Web route / component | API | Permission | Mobile | Parity action |
 | --- | --- | --- | --- | --- | --- |
@@ -220,6 +226,10 @@ effective API permission (`packages/shared/src/endpoints.ts` for Wave 1).
 | Cancelled maintenance task | still offers "complete" | read-only | Web behaviour looks unintended; API unchanged |
 | Machines list | only inside pickers | list + detail screen | Brief asks for machine state/details; same `GET /machines` data |
 | Active factory after token refresh | resets to the default factory | keeps the selected factory | Avoids writing to the wrong factory mid-task |
+| Bonuses / penalties | under `/employees` | under Finance tab (`finance/adjustments`) | No new tabs on Mobile; same `finance.*` permissions |
+| Employees, attendance, reports, audit | own sidebar entries | tiles under "Yana" (More), filtered by area access | No new tabs on Mobile |
+| Mechanic Master | creatable | not offered for new employees (existing ones keep the profile) | Role unresolved (AGENTS.md); not implemented until decided |
+| Record details | detail endpoints | details read from the list endpoint | API has list endpoints only for these records; same data |
 
 ## Anti-drift mechanics
 
@@ -230,7 +240,8 @@ effective API permission (`packages/shared/src/endpoints.ts` for Wave 1).
 | Endpoint → permission contract | `packages/shared/src/endpoints.ts` | `pnpm test:shared-contracts` vs API controller decorators; unclassified new routes fail |
 | Request/response types, status enums | `packages/shared/src/contracts/*` | Imported by both clients; enums checked against `schema.prisma` |
 | Uzbek status labels | `packages/shared/src/labels.ts` | Web re-exports, Mobile imports |
-| Mobile deep-route guards, route integrity | `apps/mobile/scripts/unit-test.mjs` | `pnpm mobile:test` |
+| Mobile deep-route guards, route integrity | `apps/mobile/scripts/unit-test.mjs` | `pnpm mobile:test` (Operations, Sales, Finance and More management screens) |
+| Wave 2–4 endpoint coverage | `PARITY_ENDPOINTS` in `endpoints.ts` | `pnpm test:shared-contracts`: every route of the sales/finance/supplier/employee/attendance/reports/audit/notification controllers must be classified |
 
 ## Release checklist (per PR that touches a tenant capability)
 
@@ -510,6 +521,47 @@ claim. Dependency/readiness changes are a separate snapshot-relative PR 03
 layer; existing foundation/PR 01/PR 02 and raw index remain preserved. Future
 integration must retain remote main's Day-0 change and review the four layers
 in an independently authorized clean checkout. No commit/push/merge/deploy.
+
+## Wave 2–4 API acceptance — 3 December 2026 (Asia/Tashkent)
+
+`pnpm test:mobile-parity-api` (`scripts/mobile-parity-api-acceptance.mjs`) ran
+against an owned API on a disposable database (migrations + empty seed),
+twice in a row green, together with the Wave 1 suite on the same API.
+
+| Check | Exit | Evidence |
+| --- | ---: | --- |
+| Mobile parity API suite | 0 | 16 scenarios; 189 role × read checks, 156 denied writes, 67/67 parity endpoints exercised |
+| Mobile Wave 1 API suite (same API) | 0 | 24 scenarios |
+
+Covered: active price applied by the API; exact payment allocation, reversal
+and debt; delivery against finished stock and return; expense/advance
+separation of duties (requester cannot approve or pay own; Owner override);
+bonus/penalty; payroll create → calculate → approve → pay → close with the
+shared `getPayrollPeriodActions` rule; supplier purchase, UUID-keyed idempotent
+payment (replay returns the same payment, a different body is 409) and
+correction request; employee create/edit/inactivate with account; attendance,
+reports, audit; personal notifications; Telegram link codes.
+
+Defects found and fixed in Mobile by this suite:
+
+- Employee form let the user choose the compensation type; the API fixes it by
+  work profile (Staff / Mechanic Master salaried, others piece-rate) and Web
+  shows it disabled. Mobile now derives and displays it.
+- Employee list offered an "all" filter, but `GET /employees` returns active
+  employees only (as on Web). The dead filter was removed.
+
+Fixed in the API afterwards (pre-existing, shared by Web and Mobile): the
+operator-message translator turned service sentences into fake field errors
+(`Allocation: qiymat noto‘g‘ri`) and mangled Uzbek text written without the ‘
+apostrophe. `apps/api/src/common/i18n/operator-error-messages.ts` now keeps
+Uzbek text, translates the English sales/finance/supplier/warehouse/session
+messages (statuses and amount labels included) and only treats
+`property must …` as a field error. `pnpm --filter @paypoq/api
+test:operator-messages` (in CI) sweeps every exception message in the API
+source; only platform-internal A2 reconciliation messages keep the 409 default.
+
+Data hygiene: 6 disposable tenants suspended, the maintenance task completed,
+the disposable database dropped. Not device or simulator proof.
 
 ## A0 authorization compatibility baseline (2026-10-29)
 

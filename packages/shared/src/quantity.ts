@@ -53,3 +53,40 @@ export function normalizeDecimalInput(value: string): string | null {
 export function isPositiveDecimalString(value: string): boolean {
   return /^\d+(\.\d+)?$/.test(value) && /[1-9]/.test(value);
 }
+
+const DECIMAL_SCALE = 6;
+
+function toScaled(value: string): bigint | null {
+  const normalized = normalizeDecimalInput(value);
+  if (normalized === null) return null;
+  const [whole, fraction = ""] = normalized.split(".");
+  if (fraction.length > DECIMAL_SCALE) return null;
+  return BigInt(whole + fraction.padEnd(DECIMAL_SCALE, "0"));
+}
+
+/**
+ * Compares two non-negative decimal strings exactly (no float parsing).
+ * Returns -1 / 0 / 1, or null if either value is not a decimal. Used only to
+ * pre-explain input errors (e.g. payment allocations must add up to the
+ * payment); the API re-validates every amount.
+ */
+export function compareDecimalStrings(a: string, b: string): -1 | 0 | 1 | null {
+  const left = toScaled(a);
+  const right = toScaled(b);
+  if (left === null || right === null) return null;
+  return left === right ? 0 : left < right ? -1 : 1;
+}
+
+/** Exact sum of non-negative decimal strings, or null if any is invalid. */
+export function sumDecimalStrings(values: readonly string[]): string | null {
+  let total = BigInt(0);
+  for (const value of values) {
+    const scaled = toScaled(value);
+    if (scaled === null) return null;
+    total += scaled;
+  }
+  const digits = total.toString().padStart(DECIMAL_SCALE + 1, "0");
+  const whole = digits.slice(0, -DECIMAL_SCALE);
+  const fraction = digits.slice(-DECIMAL_SCALE).replace(/0+$/, "");
+  return fraction ? `${whole}.${fraction}` : whole;
+}

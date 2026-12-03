@@ -27,6 +27,7 @@
     "test:a3-pw": "node --no-warnings --experimental-strip-types --test packages/shared/scripts/a3-pw/*.mjs && node apps/web/scripts/a3-context-test.mjs",
     "test:a0:types": "pnpm --filter @paypoq/shared exec tsc -p tsconfig.a0.json && pnpm --filter @paypoq/web exec tsc --noEmit --incremental false && pnpm --filter @paypoq/mobile exec tsc --noEmit -p tsconfig.a0.json",
     "test:mobile-wave1-api": "node --no-warnings --experimental-strip-types scripts/mobile-wave1-api-acceptance.mjs",
+    "test:mobile-parity-api": "node --no-warnings --experimental-strip-types scripts/mobile-parity-api-acceptance.mjs",
     "prisma:generate": "pnpm --filter @paypoq/api prisma:generate",
     "prisma:migrate:dev": "pnpm --filter @paypoq/api prisma:migrate:dev",
     "prisma:migrate:deploy": "pnpm --filter @paypoq/api prisma:migrate:deploy",

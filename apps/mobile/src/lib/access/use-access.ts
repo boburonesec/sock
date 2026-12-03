@@ -3,7 +3,7 @@ import {
   resolveAreaAccess,
   type AreaAccessDecision,
   type TenantAreaKey,
-  type Wave1EndpointKey,
+  type TenantEndpointKey,
 } from "@paypoq/shared";
 import { useMemo } from "react";
 
@@ -14,7 +14,7 @@ export interface Access {
   permissions: readonly string[];
   roles: readonly string[];
   /** May the user call this endpoint (same permission + role rule as Web)? */
-  can: (endpoint: Wave1EndpointKey) => boolean;
+  can: (endpoint: TenantEndpointKey) => boolean;
   /** May the user open this product area (permissions + pilot role scope)? */
   area: (area: TenantAreaKey) => AreaAccessDecision;
 }

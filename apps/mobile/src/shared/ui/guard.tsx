@@ -1,4 +1,4 @@
-import type { TenantAreaKey, Wave1EndpointKey } from "@paypoq/shared";
+import type { TenantAreaKey, TenantEndpointKey } from "@paypoq/shared";
 import { type Href } from "expo-router";
 import { type ReactNode } from "react";
 
@@ -11,7 +11,7 @@ import { ErrorState } from "@/shared/ui/states";
 interface AreaGuardProps {
   area: TenantAreaKey;
   /** Extra endpoint the screen writes to; denied users get an explicit state. */
-  endpoint?: Wave1EndpointKey;
+  endpoint?: TenantEndpointKey;
   title: string;
   backTo?: Href;
   children: ReactNode;

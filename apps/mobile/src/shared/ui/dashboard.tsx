@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, radius, spacing, typography } from "@/shared/styles/theme";
 
@@ -26,19 +26,32 @@ export function InfoCard({
   title,
   subtitle,
   right,
+  onPress,
 }: {
   title: string;
   subtitle?: string;
   right?: string;
+  /** Opens the record's detail screen when set. */
+  onPress?: () => void;
 }) {
-  return (
-    <View style={styles.infoCard}>
+  const body = (
+    <>
       <View style={styles.infoText}>
         <Text style={styles.infoTitle}>{title}</Text>
         {subtitle ? <Text style={styles.infoSubtitle}>{subtitle}</Text> : null}
       </View>
       {right ? <Text style={styles.infoRight}>{right}</Text> : null}
-    </View>
+    </>
+  );
+  if (!onPress) return <View style={styles.infoCard}>{body}</View>;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.infoCard, pressed && { opacity: 0.7 }]}
+    >
+      {body}
+    </Pressable>
   );
 }
 

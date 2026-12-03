@@ -1,4 +1,6 @@
+import type { TelegramLinkTokenCreated } from "@paypoq/shared";
 import { Link } from "expo-router";
+import { useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -10,8 +12,10 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { LinkCodeCard } from "@/features/telegram/link-code-card";
 import { isApiError } from "@/lib/api/errors";
 import { useEmployeeMeQuery } from "@/lib/api/mobile-employee";
+import { useMyLinkToken } from "@/lib/api/people";
 import { routes } from "@/lib/routes";
 import { colors, radius, spacing, typography } from "@/shared/styles/theme";
 import { BackButton } from "@/shared/ui/screen";
@@ -28,6 +32,17 @@ export default function ProfileScreen() {
   const activeFactoryId = useAuthStore((state) => state.activeFactoryId);
   const accessibleFactories = useAuthStore((state) => state.accessibleFactories);
   const setActiveFactory = useAuthStore((state) => state.setActiveFactory);
+  const myLinkToken = useMyLinkToken();
+  const [telegramToken, setTelegramToken] = useState<TelegramLinkTokenCreated | null>(null);
+
+  async function generateTelegramCode() {
+    try {
+      const created = await myLinkToken.submit(undefined);
+      if (created) setTelegramToken(created);
+    } catch {
+      // Rendered by LinkCodeCard.
+    }
+  }
   const factorySwitcher =
     accessibleFactories.length > 1 ? (
       <View style={styles.section}>
@@ -92,6 +107,18 @@ export default function ProfileScreen() {
         ) : null}
         {factorySwitcher}
         {factoryPreferenceError || sessionError ? <Text style={styles.rowValue}>{factoryPreferenceError ?? sessionError}</Text> : null}
+        {currentUser ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Telegram</Text>
+            <LinkCodeCard
+              description="Shaxsiy Telegram bildirishnomalarini olish uchun botga shu bir martalik kodni yuboring."
+              error={myLinkToken.error}
+              onGenerate={() => void generateTelegramCode()}
+              pending={myLinkToken.isPending}
+              token={telegramToken}
+            />
+          </View>
+        ) : null}
         <LogoutButton disabled={false} onPress={logout} />
 
         {meQuery.data ? (

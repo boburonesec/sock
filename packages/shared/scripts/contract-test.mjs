@@ -23,6 +23,7 @@ import {
   MAINTENANCE_TASK_TYPES,
   PERMISSION_KEYS,
   PILOT_ROLE_AREAS,
+  PARITY_ENDPOINTS,
   PRODUCTION_RUN_STATUSES,
   QUALITY_ISSUE_STATUSES,
   SHIFT_RECONCILIATION_STATUSES,
@@ -31,6 +32,14 @@ import {
   TENANT_ROLE_NAMES,
   WAVE1_ENDPOINTS,
   canUseEndpoint,
+  compareDecimalStrings,
+  getPayrollPeriodActions,
+  getVisibleAdvanceActions,
+  getVisibleExpenseActions,
+  isOrderDeliverable,
+  isOrderEditable,
+  shiftMonthKey,
+  sumDecimalStrings,
   equalSplitQuantities,
   getInitialStageMovementQuantity,
   isPositiveDecimalString,
@@ -159,7 +168,10 @@ function parseController(path) {
   const classAll = classHeader.match(/@RequirePermissions\(([^)]*)\)/);
   const classAny = classHeader.match(/@RequireAnyPermissions\(([^)]*)\)/);
 
-  const body = source.slice(source.indexOf("export class", controllerMatch.index));
+  const classStart = source.indexOf("export class", controllerMatch.index);
+  const nextController = source.indexOf("@Controller(", classStart);
+  // A file may declare several controllers; parse only the first one.
+  const body = source.slice(classStart, nextController === -1 ? source.length : nextController);
   const httpDecorators = [...body.matchAll(/@(Get|Post|Patch|Put|Delete)\((?:'([^']*)')?\)/g)];
   const routes = {};
 
@@ -254,6 +266,96 @@ check("every Wave 1 controller route is covered or explicitly out of client scop
     assert.ok(apiRoutes[routeKey], `${routeKey} is listed as out of scope but no longer exists`);
     assert.ok(!covered.has(routeKey), `${routeKey} is both covered and out of scope`);
   }
+});
+
+// ---------------------------------------------------------------------------
+// Waves 2–4 controllers vs PARITY_ENDPOINTS
+// ---------------------------------------------------------------------------
+/** Controllers fully owned by a delivered parity domain: every route is classified. */
+const PARITY_CONTROLLERS = [
+  "apps/api/src/modules/sales/sales.controller.ts",
+  "apps/api/src/modules/finance/finance.controller.ts",
+  "apps/api/src/modules/supplier/supplier.controller.ts",
+  "apps/api/src/modules/employee/employee.controller.ts",
+  "apps/api/src/modules/attendance/attendance.controller.ts",
+  "apps/api/src/modules/reports/reports.controller.ts",
+  "apps/api/src/modules/audit/audit.controller.ts",
+  "apps/api/src/modules/notification/notification.controller.ts",
+];
+/** Shared controllers: only the routes a parity screen uses are checked here. */
+const PARTIAL_PARITY_CONTROLLERS = [
+  "apps/api/src/modules/settings/settings.controller.ts",
+  "apps/api/src/modules/telegram/telegram.controller.ts",
+];
+const parityRoutes = Object.assign({}, ...PARITY_CONTROLLERS.map(parseController));
+const partialParityRoutes = Object.assign({}, ...PARTIAL_PARITY_CONTROLLERS.map(parseController));
+const recoveryRoutes = parseController("apps/api/src/modules/production/recovery.controller.ts");
+
+check("Waves 2–4 endpoint permissions match the API controllers", () => {
+  for (const [key, contract] of Object.entries(PARITY_ENDPOINTS)) {
+    const routeKey = `${contract.method} ${contract.path}`;
+    const route = parityRoutes[routeKey] ?? partialParityRoutes[routeKey] ?? catalogRoutes[routeKey] ?? recoveryRoutes[routeKey];
+    assert.ok(route, `${key}: ${routeKey} does not exist in the API controllers`);
+
+    if (contract.enforcedBy === "service") {
+      assert.deepEqual(route, { all: [], any: [] }, `${key}: expected no guard decorator`);
+      for (const permission of [...(contract.all ?? []), ...(contract.any ?? [])]) {
+        assert.ok(productionServiceSource.includes(`'${permission}'`), `${key}: service no longer checks ${permission}`);
+      }
+      continue;
+    }
+
+    assert.deepEqual(route.all, [...(contract.all ?? [])], `${key}: required permissions drifted`);
+    assert.deepEqual(route.any, [...(contract.any ?? [])], `${key}: any-of permissions drifted`);
+  }
+});
+
+check("every Waves 2–4 controller route is covered by PARITY_ENDPOINTS", () => {
+  const covered = new Set(Object.values(PARITY_ENDPOINTS).map((c) => `${c.method} ${c.path}`));
+  for (const routeKey of Object.keys(parityRoutes)) {
+    assert.ok(covered.has(routeKey), `${routeKey} is a new API route: add it to PARITY_ENDPOINTS (both clients)`);
+  }
+});
+
+check("parity UI rules mirror Web status and segregation-of-duty rules", () => {
+  assert.equal(isOrderDeliverable("READY"), true);
+  assert.equal(isOrderDeliverable("DRAFT"), false);
+  assert.equal(isOrderDeliverable("DELIVERED"), false);
+  assert.equal(isOrderEditable("CONFIRMED"), true);
+  assert.equal(isOrderEditable("DELIVERED"), false);
+  const both = { canApprove: true, canPay: true };
+  assert.deepEqual(getVisibleExpenseActions("REQUESTED", { ...both, isRequester: false }), { approve: true, reject: true, cancel: true, pay: false });
+  assert.deepEqual(getVisibleExpenseActions("REQUESTED", { ...both, isRequester: true }), { approve: false, reject: false, cancel: true, pay: false });
+  assert.deepEqual(getVisibleExpenseActions("APPROVED", { ...both, isRequester: true }).pay, false);
+  assert.deepEqual(getVisibleExpenseActions("PAID", { ...both, isRequester: false }), { approve: false, reject: false, cancel: false, pay: false });
+  assert.deepEqual(getVisibleAdvanceActions("APPROVED", { ...both, isRequester: false }), { approve: false, reject: false, pay: true });
+  const period = { status: "CALCULATED", calculationRevision: 2, approvedRevision: 1, approvedByUserId: "u", approvedAt: "x", totalRemainingAmount: "100.00" };
+  const flags = { canApprovePayroll: true, canRecordPayment: true };
+  assert.equal(getPayrollPeriodActions(period, [{ remainingAmount: "100.00" }], flags).approve, true);
+  assert.equal(getPayrollPeriodActions(period, [{ remainingAmount: "100.00" }], flags).pay, false, "stale approval blocks payment");
+  const approved = { ...period, approvedRevision: 2 };
+  assert.equal(getPayrollPeriodActions(approved, [{ remainingAmount: "0.00" }], flags).pay, false);
+  assert.equal(getPayrollPeriodActions(approved, [{ remainingAmount: "0.01" }], flags).pay, true);
+  assert.equal(getPayrollPeriodActions({ ...approved, status: "PAID", totalRemainingAmount: "0.00" }, [], flags).close, true);
+  // Accountant may pay but never approve payroll (SoD lives in the role matrix).
+  assert.equal(canUseEndpoint("financeApprovePayroll", apiRolePermissions.Accountant, ["Accountant"]), false);
+  assert.equal(canUseEndpoint("financePayPayroll", apiRolePermissions.Accountant, ["Accountant"]), true);
+  assert.equal(canUseEndpoint("salesCreatePayment", apiRolePermissions.Seller, ["Seller"]), true);
+  assert.equal(canUseEndpoint("financeCreateExpense", apiRolePermissions.Seller, ["Seller"]), false);
+  assert.equal(canUseEndpoint("notificationsList", [], []), true);
+});
+
+check("decimal helpers compare and sum money without floats", () => {
+  assert.equal(sumDecimalStrings(["0.1", "0.2"]), "0.3");
+  assert.equal(sumDecimalStrings(["1500000.50", "499999.50"]), "2000000");
+  assert.equal(sumDecimalStrings(["9007199254740993", "1"]), "9007199254740994");
+  assert.equal(sumDecimalStrings(["1", "abc"]), null);
+  assert.equal(compareDecimalStrings("100", "100.00"), 0);
+  assert.equal(compareDecimalStrings("99.99", "100"), -1);
+  assert.equal(compareDecimalStrings("1,5", "1.4"), 1);
+  assert.equal(compareDecimalStrings("-1", "1"), null);
+  assert.equal(shiftMonthKey("2026-01", -1), "2025-12");
+  assert.equal(shiftMonthKey("2026-12", 1), "2027-01");
 });
 
 check("endpoint capability check honours permissions and Web UI role rules", () => {

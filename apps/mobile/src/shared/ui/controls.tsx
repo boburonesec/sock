@@ -101,6 +101,8 @@ interface TextFieldProps {
   multiline?: boolean;
   editable?: boolean;
   autoCapitalize?: "none" | "sentences" | "characters";
+  /** Password entry: masked, no autocorrect, never pre-filled. */
+  secureTextEntry?: boolean;
 }
 
 export function TextField({
@@ -115,13 +117,16 @@ export function TextField({
   multiline,
   editable = true,
   autoCapitalize = "sentences",
+  secureTextEntry,
 }: TextFieldProps) {
   return (
     <Field error={error} hint={hint} label={label} required={required}>
       <TextInput
         accessibilityLabel={label}
-        autoCapitalize={autoCapitalize}
+        autoCapitalize={secureTextEntry ? "none" : autoCapitalize}
+        autoCorrect={secureTextEntry ? false : undefined}
         editable={editable}
+        secureTextEntry={secureTextEntry}
         keyboardType={keyboardType}
         multiline={multiline}
         onChangeText={onChangeText}

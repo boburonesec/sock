@@ -55,7 +55,7 @@ commit SHA.
 | Product scope (pilot) | **Closed** — Mobile UX phases 1–8, Day-0 onboarding, production run closure, mechanic provisioning, tenant suspension, payroll UI lifecycle, supplier lifecycle all accepted |
 | Deployment/infrastructure | **Hardened** — see §7 invariants and `docs/RELEASE_RUNBOOK_V1.md` |
 | Real deployment | **Not performed.** No provider selected; no production environment exists yet |
-| Native Mobile | **First-class tenant client.** Must reach functional parity with tenant Web (§15). Wave 1 (Production, Warehouse, Machines/Mechanic) delivered; Sales, Finance & People, Settings/Reports/Notifications pending — see `docs/WEB_MOBILE_PARITY_V1.md` |
+| Native Mobile | **First-class tenant client.** Must reach functional parity with tenant Web (§15). Waves 1–3 (Production, Warehouse, Machines/Mechanic, Sales, Finance & suppliers, Employees, Attendance) and Reports/Audit/Notifications delivered at source level; Settings (Wave 4) pending — see `docs/WEB_MOBILE_PARITY_V1.md` |
 | Open product decision | **Mechanic Master** role — unresolved product/scope decision, do not implement |
 | Physical devices | iPhone Safari / Android Chrome and the Native Mobile app — never tested on real hardware. Simulator/emulator results are not device proof |
 
@@ -369,9 +369,10 @@ Run with API (:3001) + production web (:3000) up, unless marked static.
 | Shared contracts | `pnpm test:shared-contracts` | static; API permissions/routes/enums vs `@paypoq/shared` |
 | Mobile types | `pnpm mobile:typecheck` | static |
 | Mobile lint | `pnpm mobile:lint` | static |
-| Mobile unit | `pnpm mobile:test` | static; errors, idempotency, routes, deep-route guards |
+| Mobile unit | `pnpm mobile:test` | static; errors, idempotency, money allocation, routes, deep-route guards (Operations, Sales, Finance, More) |
 | Mobile bundle | `pnpm --filter @paypoq/mobile export:android` | static; proves Metro resolves the workspace |
 | Mobile Wave 1 API | `pnpm test:mobile-wave1-api` | live API only (no web); disposable tenant; every Wave 1 endpoint × role |
+| Mobile parity API | `pnpm test:mobile-parity-api` | live API only (no web); disposable tenant; every Wave 2–4 endpoint × role, sales/finance/payroll/supplier/employee workflows, SoD |
 
 Full regression = every row above exits 0. Report the table with exit codes; use
 "FULL REGRESSION GREEN" only when all rows are 0.

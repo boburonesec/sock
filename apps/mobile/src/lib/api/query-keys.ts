@@ -61,10 +61,53 @@ export const queryKeys = {
   sales: {
     all: ["sales"] as const,
     summary: () => ["sales", "summary"] as const,
+    clients: () => ["sales", "clients"] as const,
+    orders: () => ["sales", "orders"] as const,
+    payments: () => ["sales", "payments"] as const,
+    debts: () => ["sales", "debts"] as const,
+    activePrice: (variantId: string) => ["sales", "active-price", variantId] as const,
   },
   finance: {
     all: ["finance"] as const,
     summary: () => ["finance", "summary"] as const,
+    expenses: () => ["finance", "expenses"] as const,
+    expenseCategories: () => ["finance", "expense-categories"] as const,
+    advances: () => ["finance", "advances"] as const,
+    bonuses: () => ["finance", "bonuses"] as const,
+    penalties: () => ["finance", "penalties"] as const,
+    payrollPeriods: () => ["finance", "payroll-periods"] as const,
+    payrollEmployees: () => ["finance", "payroll-employees"] as const,
+    payrollItems: (periodId: string) => ["finance", "payroll-items", periodId] as const,
+    payrollReadiness: (periodId: string) => ["finance", "payroll-readiness", periodId] as const,
+  },
+  supplier: {
+    all: ["supplier"] as const,
+    suppliers: () => ["supplier", "suppliers"] as const,
+    purchases: () => ["supplier", "purchases"] as const,
+    payments: () => ["supplier", "payments"] as const,
+    debts: () => ["supplier", "debts"] as const,
+  },
+  employees: {
+    all: ["employees"] as const,
+    list: () => ["employees", "list"] as const,
+    stages: () => ["employees", "stages"] as const,
+    workShifts: () => ["employees", "work-shifts"] as const,
+  },
+  attendance: {
+    all: ["attendance"] as const,
+    overview: (month: string) => ["attendance", "overview", month] as const,
+  },
+  reports: {
+    all: ["reports"] as const,
+    overview: () => ["reports", "overview"] as const,
+  },
+  audit: {
+    all: ["audit"] as const,
+    logs: () => ["audit", "logs"] as const,
+  },
+  notifications: {
+    all: ["notifications"] as const,
+    list: () => ["notifications", "list"] as const,
   },
 } as const;
 
@@ -81,6 +124,15 @@ export const invalidationGroups = {
   productionAndRecovery: [queryKeys.production.all, queryKeys.recovery.all],
   warehouse: [queryKeys.warehouse.all, queryKeys.dashboard.all],
   machines: [queryKeys.machines.all],
+  sales: [queryKeys.sales.all, queryKeys.dashboard.all],
+  /** Delivery moves finished stock out and may record a logistics expense. */
+  salesDelivery: [queryKeys.sales.all, queryKeys.warehouse.all, queryKeys.finance.all, queryKeys.dashboard.all],
+  finance: [queryKeys.finance.all, queryKeys.dashboard.all],
+  /** Payroll and adjustments also change an employee's own payroll view. */
+  payroll: [queryKeys.finance.all, queryKeys.employee.all, queryKeys.dashboard.all],
+  supplier: [queryKeys.supplier.all, queryKeys.finance.all, queryKeys.warehouse.all, queryKeys.dashboard.all],
+  employees: [queryKeys.employees.all, queryKeys.production.all, queryKeys.finance.all, queryKeys.dashboard.all],
+  notifications: [queryKeys.notifications.all],
 } as const satisfies Record<string, readonly DomainKey[]>;
 
 /** No credentials in query identity; keep the domain prefix for invalidation. */

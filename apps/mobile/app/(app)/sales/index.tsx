@@ -1,14 +1,18 @@
+import { useRouter } from "expo-router";
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useAccess } from "@/lib/access/use-access";
 import { useSalesSummaryQuery } from "@/lib/api/manager-dashboard";
+import { routes } from "@/lib/routes";
 import { colors, radius, spacing, typography } from "@/shared/styles/theme";
 import { AccessDeniedState, InfoCard, KpiGrid } from "@/shared/ui/dashboard";
+import { ActionTile } from "@/shared/ui/lists";
 import { EmptyState, ErrorState, LoadingState, ScreenHeader } from "@/shared/ui/states";
 import { formatAmount, formatDate, formatStatus } from "@/shared/utils/format";
 
 export default function SalesSummaryScreen() {
+  const router = useRouter();
   const canView = useAccess().area("sales").allowed;
   const summaryQuery = useSalesSummaryQuery(canView);
   const data = summaryQuery.data;
@@ -32,6 +36,14 @@ export default function SalesSummaryScreen() {
         />
 
         {!canView ? <AccessDeniedState /> : null}
+        {canView ? (
+          <View style={styles.tiles}>
+            <ActionTile icon="receipt-outline" onPress={() => router.push(routes.salesOrders)} primary subtitle="Yaratish, tahrirlash, yetkazish" title="Buyurtmalar" />
+            <ActionTile icon="people-outline" onPress={() => router.push(routes.salesClients)} subtitle="Mijozlar va Telegram ulash" title="Mijozlar" />
+            <ActionTile icon="cash-outline" onPress={() => router.push(routes.salesPayments)} subtitle="Qabul qilish va bekor qilish" title="To'lovlar" />
+            <ActionTile icon="alert-circle-outline" onPress={() => router.push(routes.salesDebts)} subtitle="Mijozlar qarzdorligi" title="Qarzdorlik" />
+          </View>
+        ) : null}
         {canView && summaryQuery.isLoading ? <LoadingState /> : null}
         {canView && summaryQuery.isError ? (
           <ErrorState error={summaryQuery.error} onRetry={() => void summaryQuery.refetch()} />
@@ -59,7 +71,7 @@ export default function SalesSummaryScreen() {
                   <InfoCard
                     key={client.client.id}
                     title={client.client.name}
-                    subtitle={`Paid ${client.totalPaid} / debt ${client.debt}`}
+                    subtitle={`To'langan ${formatAmount(client.totalPaid)} / qarz ${formatAmount(client.debt)}`}
                     right={formatAmount(client.totalOrders)}
                   />
                 ))
@@ -73,6 +85,7 @@ export default function SalesSummaryScreen() {
               {data.recentOrders.length ? (
                 data.recentOrders.map((order) => (
                   <InfoCard
+                    onPress={() => router.push({ pathname: "/(app)/sales/orders/[id]", params: { id: order.id } })}
                     key={order.id}
                     title={order.orderNumber}
                     subtitle={`${order.client.name} / ${formatDate(order.createdAt)} / ${formatStatus(order.paymentStatus)}`}
@@ -98,6 +111,9 @@ const styles = StyleSheet.create({
   content: {
     gap: spacing.lg,
     padding: spacing.xl,
+  },
+  tiles: {
+    gap: spacing.sm,
   },
   section: {
     gap: spacing.md,

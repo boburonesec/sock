@@ -12,3 +12,6 @@ export * from "./contracts/warehouse.ts";
 export * from "./contracts/machines.ts";
 export * from "./contracts/recovery.ts";
 export * from "./contracts/product.ts";
+export * from "./contracts/sales.ts";
+export * from "./contracts/finance.ts";
+export * from "./contracts/people.ts";
