@@ -7,10 +7,12 @@ on:
       - main
       - master
 
+# Runner is pinned: `ubuntu-latest` moved to 26.04, which the pinned Playwright
+# cannot install browsers on. Bump the runner and Playwright together.
 jobs:
   build-and-smoke:
     name: Build + API smoke
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     services:
       postgres:
@@ -186,7 +188,7 @@ jobs:
 
   production-hardening:
     name: Production hardening acceptance
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     services:
       postgres:
@@ -239,7 +241,7 @@ jobs:
 
   pilot-acceptance:
     name: Pilot browser acceptance (Chromium + WebKit)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # Heavier gate: full browser acceptance on PRs into main and on main itself.
     if: github.event_name == 'push' || github.base_ref == 'main'
 
