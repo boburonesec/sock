@@ -1,23 +1,23 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   HttpException,
   HttpStatus,
   Injectable,
   Logger,
   NotFoundException,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomBytes, createHash } from 'crypto';
 import * as argon2 from 'argon2';
 import * as jwt from 'jsonwebtoken';
-import {
-  PERMISSION_DEFINITIONS,
-  ROLE_PERMISSIONS,
-} from '../../../common/role-permissions';
+import { PERMISSION_DEFINITIONS } from '../../../common/role-permissions';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { RequestContext } from '../request-context/request-context.types';
+import { isPwTargetAction, isSupportedPwGrantMode } from '../authorization/a3-pw-policy';
 import {
   AuthMeResponse,
   AuthSessionResult,
@@ -29,6 +29,7 @@ import { ChangePasswordDto } from './login.dto';
 const INVALID_CREDENTIALS_MESSAGE = 'Invalid email or password.';
 const BLOCKED_TENANT_MESSAGE = 'Tenant is not active.';
 const ALLOWED_TENANT_STATUSES = ['ACTIVE', 'PILOT'] as const;
+const knownPermissionKeys = new Set<string>(PERMISSION_DEFINITIONS);
 const LOGIN_RATE_LIMIT = {
   maxAttempts: 10,
   windowMs: 10 * 60 * 1000,
@@ -38,8 +39,6 @@ const REFRESH_RATE_LIMIT = {
   windowMs: 10 * 60 * 1000,
 };
 
-/** Avoid re-upserting default role matrix on every authenticated request. */
-const rolePermissionsEnsuredTenants = new Set<string>();
 
 type TenantAuthAuditUser = {
   id: string;
@@ -161,6 +160,11 @@ export class AuthService {
                 status: true,
                 branchMode: true,
                 deletedAt: true,
+                authorizationMode: true,
+                authorizationBackfillStatus: true,
+                authorizationRevision: true,
+                authorizationVerifiedRevision: true,
+                authorizationVerifiedDigest: true,
               },
             },
           },
@@ -179,6 +183,7 @@ export class AuthService {
     }
 
     await this.assertTenantCanAuthenticate(existingSession.user, userAgent, ipAddress);
+    this.assertA2ModeCompatible(existingSession.user.tenant);
 
     const nextRefreshToken = this.createOpaqueRefreshToken();
     const nextRefreshTokenHash = this.hashRefreshToken(nextRefreshToken);
@@ -212,10 +217,7 @@ export class AuthService {
 
     this.authRateLimiter.reset(rateLimitKey);
 
-    // Refresh is a session renewal — self-heal role matrix here (not on every JWT).
-    const context = await this.buildRequestContext(existingSession.userId, undefined, {
-      ensureDefaultRoles: true,
-    });
+    const context = await this.buildRequestContext(existingSession.userId);
 
     return {
       accessToken: this.signAccessToken(existingSession.userId, existingSession.tenantId),
@@ -262,6 +264,15 @@ export class AuthService {
         email: true,
         status: true,
         deletedAt: true,
+        tenant: { select: { authorizationRevision: true } },
+        roles: { where: { role: { deletedAt: null } }, select: {
+          scopeKind: true, factoryId: true,
+          stageScopes: { select: { stageId: true } },
+          warehouseScopes: { select: { warehouseId: true } },
+          role: { select: { id: true, name: true, permissions: { select: {
+            scopeMode: true, permission: { select: { key: true } },
+          } } } },
+        } },
         factoryAccesses: {
           where: {
             tenantId: context.tenantId,
@@ -288,6 +299,39 @@ export class AuthService {
       throw new UnauthorizedException('User is not active.');
     }
 
+    if (context.authorizationRevision &&
+        user.tenant.authorizationRevision.toString() !== context.authorizationRevision) {
+      throw new ConflictException('Authorization changed; retry the session request.');
+    }
+
+    const capabilities = new Set<string>();
+    const scopeKinds = new Set<string>();
+    const effectiveRoles: { id: string; name: string }[] = [];
+    let partial = false;
+    if (context.activeFactoryId) for (const binding of user.roles) {
+      const bindingMatches = binding.scopeKind === 'FACTORY'
+        ? binding.factoryId === context.activeFactoryId
+        : binding.scopeKind === 'LEGACY_FACTORIES'
+          ? context.accessibleFactoryIds.includes(context.activeFactoryId)
+          : false;
+      if (!bindingMatches) continue;
+      effectiveRoles.push({ id: binding.role.id, name: binding.role.name });
+      for (const grant of binding.role.permissions) {
+        const key = grant.permission.key;
+        if (!knownPermissionKeys.has(key) && !isPwTargetAction(key)) continue;
+        const mode = grant.scopeMode;
+        if (isPwTargetAction(key) && !isSupportedPwGrantMode(key, mode)) continue;
+        if (mode === 'FACTORY_ALL') { capabilities.add(key); scopeKinds.add('FACTORY_ALL'); }
+        else if (mode === 'STAGE_SELECTED' && binding.stageScopes.length) {
+          capabilities.add(key); scopeKinds.add('SELECTED_STAGES'); partial = true;
+        } else if (mode === 'WAREHOUSE_SELECTED' && binding.warehouseScopes.length) {
+          capabilities.add(key); scopeKinds.add('SELECTED_WAREHOUSES'); partial = true;
+        } else if (mode === 'ASSIGNED' || mode === 'SELF') {
+          capabilities.add(key); scopeKinds.add(mode); partial = true;
+        }
+      }
+    }
+
     return {
       user: {
         id: user.id,
@@ -301,6 +345,16 @@ export class AuthService {
       accessibleFactories: user.factoryAccesses.map((access) => access.factory),
       roles: context.roles,
       permissions: context.permissions,
+      accessV2: {
+        schemaVersion: 2,
+        authorizationRevision: user.tenant.authorizationRevision.toString(),
+        mode: context.authorizationMode ?? 'LEGACY',
+        activeFactoryId: context.activeFactoryId,
+        roles: effectiveRoles,
+        capabilities: [...capabilities].sort(),
+        scopeSummary: { partial, kinds: [...scopeKinds].sort() },
+        minimumClientContract: 2,
+      },
     };
   }
 
@@ -442,10 +496,7 @@ export class AuthService {
     userAgent?: string,
     ipAddress?: string,
   ): Promise<AuthSessionResult> {
-    // Role matrix sync only on login/refresh session creation — not every API call.
-    const context = await this.buildRequestContext(userId, requestedFactoryId, {
-      ensureDefaultRoles: true,
-    });
+    const context = await this.buildRequestContext(userId, requestedFactoryId);
     const refreshToken = this.createOpaqueRefreshToken();
 
     await this.prisma.refreshSession.create({
@@ -470,7 +521,6 @@ export class AuthService {
   private async buildRequestContext(
     userId: string,
     requestedFactoryId?: string,
-    options?: { ensureDefaultRoles?: boolean },
   ): Promise<RequestContext> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -484,6 +534,11 @@ export class AuthService {
             status: true,
             branchMode: true,
             deletedAt: true,
+            authorizationMode: true,
+            authorizationBackfillStatus: true,
+            authorizationRevision: true,
+            authorizationVerifiedRevision: true,
+            authorizationVerifiedDigest: true,
           },
         },
         roles: {
@@ -530,33 +585,9 @@ export class AuthService {
     }
 
     await this.assertTenantCanAuthenticate(user.tenant);
+    const authorizationMode = this.assertA2ModeCompatible(user.tenant);
 
-    if (options?.ensureDefaultRoles) {
-      // Self-heal role matrix only when creating a session (login/refresh).
-      await this.ensureDefaultRolePermissions(user.tenantId);
-    }
-
-    const roleRows = options?.ensureDefaultRoles
-      ? await this.prisma.userRole.findMany({
-          where: {
-            userId: user.id,
-            tenantId: user.tenantId,
-            role: { deletedAt: null },
-          },
-          select: {
-            role: {
-              select: {
-                name: true,
-                permissions: {
-                  select: {
-                    permission: { select: { key: true } },
-                  },
-                },
-              },
-            },
-          },
-        })
-      : user.roles;
+    const roleRows = user.roles;
 
     const accessibleFactoryIds = user.factoryAccesses.map((access) => access.factoryId);
     const activeFactoryId = requestedFactoryId ?? accessibleFactoryIds[0] ?? null;
@@ -565,11 +596,19 @@ export class AuthService {
       throw new ForbiddenException('Bu fabrikaga ruxsatingiz yo‘q.');
     }
 
-    const roles = roleRows.map((userRole) => userRole.role.name);
+    // Owner also authorizes a few named-role service paths. A broken Owner
+    // assignment with no recognized grants must not retain that authority.
+    const roles = roleRows
+      .filter((userRole) => userRole.role.name !== 'Owner' ||
+        userRole.role.permissions.some((grant) => knownPermissionKeys.has(grant.permission?.key ?? '')))
+      .map((userRole) => userRole.role.name);
     const permissions = Array.from(
       new Set(
         roleRows.flatMap((userRole) =>
-          userRole.role.permissions.map((rolePermission) => rolePermission.permission.key),
+          userRole.role.permissions.flatMap((rolePermission) => {
+            const key = rolePermission.permission?.key;
+            return key && knownPermissionKeys.has(key) ? [key] : [];
+          }),
         ),
       ),
     ).sort();
@@ -582,69 +621,24 @@ export class AuthService {
       accessibleFactoryIds,
       roles,
       permissions,
+      authorizationMode,
+      authorizationRevision: user.tenant.authorizationRevision?.toString(),
     };
   }
 
-  /**
-   * Idempotent: upserts permission catalog + default role bindings for a tenant.
-   * Runs at most once per tenant per API process (login/session context build).
-   */
-  private async ensureDefaultRolePermissions(tenantId: string): Promise<void> {
-    if (rolePermissionsEnsuredTenants.has(tenantId)) {
-      return;
-    }
-
-    const permissionsByKey = new Map<string, string>();
-
-    for (const key of PERMISSION_DEFINITIONS) {
-      const permission = await this.prisma.permission.upsert({
-        where: { key },
-        create: { key, name: key },
-        update: { name: key },
-      });
-      permissionsByKey.set(key, permission.id);
-    }
-
-    for (const [roleName, permissionKeys] of Object.entries(ROLE_PERMISSIONS)) {
-      const role = await this.prisma.role.upsert({
-        where: {
-          tenantId_name: {
-            tenantId,
-            name: roleName,
-          },
-        },
-        create: {
-          tenantId,
-          name: roleName,
-        },
-        update: {
-          deletedAt: null,
-        },
-      });
-
-      for (const permissionKey of permissionKeys) {
-        const permissionId = permissionsByKey.get(permissionKey);
-        if (!permissionId) continue;
-
-        await this.prisma.rolePermission.upsert({
-          where: {
-            tenantId_roleId_permissionId: {
-              tenantId,
-              roleId: role.id,
-              permissionId,
-            },
-          },
-          create: {
-            tenantId,
-            roleId: role.id,
-            permissionId,
-          },
-          update: {},
-        });
-      }
-    }
-
-    rolePermissionsEnsuredTenants.add(tenantId);
+  private assertA2ModeCompatible(tenant: {
+    authorizationMode?: string;
+    authorizationBackfillStatus?: string;
+    authorizationRevision?: bigint;
+    authorizationVerifiedRevision?: bigint | null;
+    authorizationVerifiedDigest?: string | null;
+  }): 'LEGACY' | 'SHADOW' {
+    const mode = tenant.authorizationMode ?? 'LEGACY';
+    if (mode === 'LEGACY') return 'LEGACY';
+    if (mode === 'SHADOW' && tenant.authorizationBackfillStatus === 'VERIFIED' &&
+        !!tenant.authorizationVerifiedDigest &&
+        tenant.authorizationVerifiedRevision === tenant.authorizationRevision) return 'SHADOW';
+    throw new ServiceUnavailableException('Authorization configuration is not ready.');
   }
 
   private signAccessToken(userId: string, tenantId: string): string {

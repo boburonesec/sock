@@ -6,6 +6,7 @@ import {
   ApiError,
   setApiAccessToken,
   setApiActiveFactoryId,
+  setApiSessionContext,
   setApiAuthRefreshHandler,
 } from "@/lib/api/client";
 
@@ -41,7 +42,7 @@ function applySession(
     setApiAccessToken(accessToken);
   }
 
-  setApiActiveFactoryId(context.activeFactoryId);
+  setApiSessionContext(context);
   set({
     ...(accessToken ? { accessToken } : {}),
     currentUser: context.user,
@@ -60,7 +61,7 @@ function applySession(
 
 function clearApiSession(): void {
   setApiAccessToken(null);
-  setApiActiveFactoryId(null);
+  setApiSessionContext(null);
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({

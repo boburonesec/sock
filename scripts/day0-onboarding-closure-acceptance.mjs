@@ -102,11 +102,41 @@ async function suspendTenant(fixture) {
   console.log(`cleanup: tenant ${fixture.tenantId} suspend → ${res.status}`);
 }
 
+const SETTLE_QUIET_MS = 500;
+const SETTLE_TIMEOUT_MS = 20_000;
+
+/**
+ * Tracks in-flight requests so a caller can wait for a client-side navigation to
+ * finish loading. waitForLoadState("networkidle") cannot do this: the login
+ * redirect stays in the same document, which already reached that state.
+ */
+function trackRequests(page) {
+  const pending = new Set();
+  let lastChange = Date.now();
+  page.on("request", (request) => { pending.add(request); lastChange = Date.now(); });
+  const done = (request) => { pending.delete(request); lastChange = Date.now(); };
+  page.on("requestfinished", done);
+  page.on("requestfailed", done);
+
+  return async function settled(label) {
+    const deadline = Date.now() + SETTLE_TIMEOUT_MS;
+    lastChange = Date.now();
+    while (pending.size > 0 || Date.now() - lastChange < SETTLE_QUIET_MS) {
+      if (Date.now() >= deadline) {
+        const urls = [...pending].slice(0, 5).map((request) => `${request.method()} ${new URL(request.url()).pathname}`);
+        throw new Error(`${label}: network did not settle in ${SETTLE_TIMEOUT_MS} ms — pending: ${JSON.stringify(urls)}`);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  };
+}
+
 async function openAs(browser, viewport, email) {
   const context = await browser.newContext({ viewport });
   const page = await context.newPage();
   page.setDefaultTimeout(20_000);
   page.on("pageerror", (err) => console.error(`PAGE ERROR (${email}):`, err.message));
+  const settled = trackRequests(page);
   await page.goto(`${WEB}/login`, { waitUntil: "networkidle" });
   await page.click('input[type="email"]');
   await page.type('input[type="email"]', email, { delay: 8 });
@@ -114,6 +144,9 @@ async function openAs(browser, viewport, email) {
   await page.type('input[type="password"]', PASSWORD, { delay: 8 });
   await page.click('button[type="submit"]');
   await page.waitForFunction(() => !window.location.pathname.startsWith("/login"), null, { timeout: 20_000 });
+  // Callers navigate right away. Interrupting the landing page's initial load
+  // made CI WebKit fail page.goto with "WebKit encountered an internal error".
+  await settled(`Login as ${email}`);
   return { context, page };
 }
 

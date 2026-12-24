@@ -141,6 +141,94 @@ const EXACT: Record<string, string> = {
   'Active salary rate is required before worker activity can be recorded.':
     'Ishchi faolligini yozishdan oldin faol ishbay stavka kerak.',
 
+  // Sales
+  'Allocation total must exactly equal payment amount.':
+    'Taqsimot jami to‘lov summasiga aniq teng bo‘lishi kerak.',
+  'Active product price not found. Provide unitPrice or add an active product price.':
+    'Mahsulot uchun faol narx topilmadi. Narxni kiriting yoki sozlamalarda faol narx qo‘shing.',
+  'Client payment has no allocations to reverse.':
+    'Bu to‘lovda bekor qilinadigan taqsimot yo‘q.',
+  'Only delivered orders can be returned in v1.':
+    'Faqat yetkazilgan buyurtmani qaytarish mumkin.',
+  'Allocated order not found for current factory context.':
+    'Taqsimlangan buyurtma joriy fabrikada topilmadi.',
+
+  // Finance / payroll
+  'Payroll can be recalculated only while DRAFT or CALCULATED.':
+    'Ish haqi faqat qoralama yoki hisoblangan holatda qayta hisoblanadi.',
+  'Payroll payment is allowed only while CALCULATED or PARTIALLY_PAID.':
+    'Ish haqi to‘lovi faqat hisoblangan yoki qisman to‘langan davrda qilinadi.',
+
+  // Suppliers
+  'Duplicate purchase allocation is not allowed.':
+    'Bitta xaridni ikki marta taqsimlab bo‘lmaydi.',
+  'Allocatable purchase not found for this supplier and factory.':
+    'Bu yetkazib beruvchi va fabrika uchun to‘lanadigan xarid topilmadi.',
+  'Idempotency key was already used with different supplier payment data.':
+    'Bu to‘lov kaliti boshqa ma’lumot bilan ishlatilgan. Sahifani yangilab, to‘lovni qaytadan kiriting.',
+  'Supplier payment transaction could not be completed.':
+    'Yetkazib beruvchiga to‘lov yakunlanmadi. Qayta urinib ko‘ring.',
+  'Supplier payment with this idempotency key is still being processed.':
+    'Bu to‘lov hali qayta ishlanmoqda. Biroz kutib, ro‘yxatni yangilang.',
+  'Idempotency-Key header must be a UUID v4.':
+    'So‘rov kaliti noto‘g‘ri. Sahifani yangilab qayta urinib ko‘ring.',
+
+  // Warehouse
+  'Exactly one of productVariantId or materialId must be provided.':
+    'Mahsulot yoki materialdan faqat bittasini tanlang.',
+  'Product stock quantity must be a non-negative integer.':
+    'Mahsulot qoldig‘i manfiy bo‘lmagan butun son bo‘lishi kerak.',
+  'Selected itemType must match the provided item id.':
+    'Tanlangan tur va mahsulot/material bir-biriga mos emas.',
+  'Existing material stock uses a different unit for this zone.':
+    'Bu zonadagi material qoldig‘i boshqa o‘lchov birligida yuritiladi.',
+  'Finished Products warehouse zone is required before receiving finished products.':
+    'Tayyor mahsulot qabul qilish uchun avval «Tayyor mahsulot» ombor zonasi kerak.',
+  'Material stock snapshot must exist before correction because unit is stored on the snapshot.':
+    'Bu material uchun hali qoldiq yo‘q. Avval material qabul qiling, keyin tuzating.',
+  'Raw Materials warehouse zone is required before receiving materials.':
+    'Material qabul qilish uchun avval «Xom ashyo» ombor zonasi kerak.',
+
+  // Employees / production
+  'One or more production stages were not found in this factory.':
+    'Tanlangan bosqichlardan biri bu fabrikada topilmadi.',
+  'At least one active production stage is required to create a batch.':
+    'Partiya yaratish uchun kamida bitta faol ishlab chiqarish bosqichi kerak.',
+  'Source and destination stages must be different.':
+    'Boshlang‘ich va yakuniy bosqich har xil bo‘lishi kerak.',
+
+  // Session / authorization
+  'User is not active.': 'Foydalanuvchi nofaol.',
+  'Password change is not allowed for this user.':
+    'Bu foydalanuvchi uchun parolni o‘zgartirib bo‘lmaydi.',
+  'Authorization changed; retry the session request.':
+    'Ruxsatlaringiz o‘zgardi. Qayta urinib ko‘ring.',
+  'Authorization changed; refresh session.':
+    'Ruxsatlaringiz o‘zgardi. Sahifani yangilang yoki qayta kiring.',
+  'Authorization context is incomplete.':
+    'Ruxsat ma’lumotlari to‘liq emas. Qayta kiring.',
+  'Invalid page bounds.': 'Sahifa chegarasi noto‘g‘ri.',
+  'Invalid search input.': 'Qidiruv matni noto‘g‘ri.',
+  'Search unsupported for this operation.': 'Bu ro‘yxatda qidiruv yo‘q.',
+  'Search is too long.': 'Qidiruv matni juda uzun.',
+  'Missing platform access token.': 'Platforma tokeni yo‘q. Qayta kiring.',
+  'User with this email already exists in tenant.':
+    'Bu email bilan foydalanuvchi korxonada allaqachon mavjud.',
+  'Owner role is not configured. Platform operator repair is required.':
+    'Korxona egasi roli sozlanmagan. Platforma operatoriga murojaat qiling.',
+  'Owner permissions are not configured. Platform operator repair is required.':
+    'Korxona egasi ruxsatlari sozlanmagan. Platforma operatoriga murojaat qiling.',
+
+  // Telegram
+  'Invalid Telegram link token target.': 'Telegram bog‘lash kodi noto‘g‘ri.',
+  'Unsupported Telegram link token type.': 'Telegram bog‘lash kodi turi qo‘llab-quvvatlanmaydi.',
+  'telegramChatId is required.': 'Telegram chat identifikatori talab qilinadi.',
+  'telegramUserId is required.': 'Telegram foydalanuvchi identifikatori talab qilinadi.',
+  'Telegram account is already linked to another Paypoq account.':
+    'Bu Telegram hisobi boshqa Paypoq hisobiga bog‘langan.',
+  'Linked Telegram account type is not supported.':
+    'Bog‘langan Telegram hisobi turi qo‘llab-quvvatlanmaydi.',
+
   // Platform
   'Invalid platform refresh session.': 'Platforma sessiyasi yaroqsiz.',
   'Invalid platform access token.': 'Platforma tokeni yaroqsiz.',
@@ -170,6 +258,104 @@ const EXACT: Record<string, string> = {
   Conflict: 'Ziddiyat yuz berdi.',
   'Internal Server Error': 'Server xatosi.',
 };
+
+/** Record statuses named inside service messages → operator labels */
+const STATUS_LABELS: Record<string, string> = {
+  DRAFT: 'qoralama',
+  CONFIRMED: 'tasdiqlangan',
+  WAITING_PRODUCTION: 'ishlab chiqarish kutilmoqda',
+  READY: 'tayyor',
+  DELIVERED: 'yetkazilgan',
+  CLOSED: 'yopilgan',
+  CANCELLED: 'bekor qilingan',
+  REQUESTED: 'so‘ralgan',
+  APPROVED: 'tasdiqlangan',
+  REJECTED: 'rad etilgan',
+  PAID: 'to‘langan',
+  APPLIED: 'qo‘llangan',
+  CALCULATED: 'hisoblangan',
+  PARTIALLY_PAID: 'qisman to‘langan',
+};
+
+function statusLabel(status: string): string {
+  return STATUS_LABELS[status] ?? status;
+}
+
+/** Labels passed to `${label} must be positive.` by the finance/sales/supplier services */
+const AMOUNT_LABELS: Record<string, string> = {
+  'Adjustment amount': 'Summa',
+  'Allocation amount': 'Taqsimot summasi',
+  'Delivery cost': 'Yetkazish logistika summasi',
+  'Expense amount': 'Xarajat summasi',
+  'Payment amount': 'To‘lov summasi',
+  Quantity: 'Miqdor',
+  'Unit price': 'Narx',
+};
+
+/**
+ * Service messages that carry a value (status, order number, product name).
+ * Checked after EXACT and before the generic heuristics.
+ */
+const DYNAMIC: Array<[RegExp, (match: RegExpMatchArray) => string]> = [
+  [/^(.+) must be positive\.$/, (m) => `${AMOUNT_LABELS[m[1]] ?? m[1]} musbat bo‘lishi kerak.`],
+  [
+    /^Order with status (\w+) cannot be edited\..*$/,
+    (m) => `Buyurtma ${statusLabel(m[1])} holatida — tahrirlab bo‘lmaydi. Faqat yetkazilmagan buyurtma o‘zgartiriladi.`,
+  ],
+  [
+    /^Order with status (\w+) cannot be cancelled\..*$/,
+    (m) => `Buyurtma ${statusLabel(m[1])} holatida — bekor qilib bo‘lmaydi. Yetkazilgan bo‘lsa, avval yetkazuvni qaytaring.`,
+  ],
+  [
+    /^Order with status (\w+) cannot be delivered\.$/,
+    (m) => `Buyurtma ${statusLabel(m[1])} holatida — yetkazib bo‘lmaydi.`,
+  ],
+  [
+    /^Allocation exceeds remaining balance for order (.+)\.$/,
+    (m) => `Taqsimot ${m[1]} buyurtmaning qolgan qarzidan oshib ketdi.`,
+  ],
+  [
+    /^Allocation exceeds remaining balance for purchase (.+)\.$/,
+    (m) => `Taqsimot ${m[1]} xaridning qolgan qarzidan oshib ketdi.`,
+  ],
+  [
+    /^Finished product stock is not enough for (.+)\.$/,
+    (m) => `«${m[1]}» uchun omborda tayyor mahsulot yetarli emas.`,
+  ],
+  [
+    /^Finished product stock changed while delivering (.+)\.$/,
+    (m) => `«${m[1]}» qoldig‘i yetkazish paytida o‘zgardi. Ro‘yxatni yangilab qayta urinib ko‘ring.`,
+  ],
+  [
+    /^Payment cannot be reversed because order (.+) is (\w+)\..*$/,
+    (m) => `To‘lovni bekor qilib bo‘lmaydi: ${m[1]} buyurtma ${statusLabel(m[2])} holatida. Avval yetkazuvni qaytaring.`,
+  ],
+  [
+    /^Expense with status (\w+) cannot be cancelled\.$/,
+    (m) => `Xarajat ${statusLabel(m[1])} holatida — bekor qilib bo‘lmaydi.`,
+  ],
+  [
+    /^Expense with status (\w+) cannot transition to (\w+)\.$/,
+    (m) => `Xarajat ${statusLabel(m[1])} holatida — «${statusLabel(m[2])}» holatiga o‘tkazib bo‘lmaydi.`,
+  ],
+  [
+    /^Advance with status (\w+) cannot transition to (\w+)\.$/,
+    (m) => `Avans ${statusLabel(m[1])} holatida — «${statusLabel(m[2])}» holatiga o‘tkazib bo‘lmaydi.`,
+  ],
+  [
+    /^(Inventory|Production|Machine|Stock)( state)? changed concurrently\..*$/,
+    () => 'Ma’lumot boshqa foydalanuvchi tomonidan o‘zgartirildi. Sahifani yangilab, amalni qayta tekshirib bajaring.',
+  ],
+  [/^Missing permission (.+)\.$/, (m) => `Rolda ${m[1]} ruxsati yo‘q. Platforma operatoriga murojaat qiling.`],
+];
+
+/**
+ * Uzbek operator text is often written without the ‘ apostrophe (plain ASCII),
+ * e.g. "Bu email bilan account mavjud." It must be returned as-is, not treated
+ * as an English field error.
+ */
+const UZBEK_MARKERS =
+  /\b(va|uchun|bilan|yoki|emas|kerak|shart|majburiy|topilmadi|mavjud|faqat|allaqachon|kamida|bitta|avval|boshqa|tegishli|mos|qiling|qilinadi|qilingan|ishlatilgan|tanlangan|tanlanishi|holatda\w*|faol|nofaol|ruxsat\w*|bog\S?langan|biriktir\w*|sozlan\w*|yuborilishi|ustma-ust|beradi|bor|yo\S?q|smena|stanok|bosqich\w*|ishchi|xodim|mexanik\w*|ombor\w*|filial\w*|korxona\w*|fabrika\w*|tomonidan|tasdiq\w*|amaldagi|reviziya\w*)\b/i;
 
 /** Field names in validation errors → operator labels */
 const FIELD_LABELS: Record<string, string> = {
@@ -254,6 +440,7 @@ const PHRASE_FALLBACKS: Array<[RegExp, string]> = [
 ];
 
 function looksLikeEnglish(text: string): boolean {
+  if (UZBEK_MARKERS.test(text)) return false;
   const latin = (text.match(/[A-Za-z]/g) ?? []).length;
   const cyrillicOrUz = (text.match(/[А-Яа-яЁё‘’ʻʼo‘g‘]/g) ?? []).length;
   // Heuristic: mostly Latin letters and common English words
@@ -321,6 +508,11 @@ export function translateOperatorMessage(
     return EXACT[trimmed];
   }
 
+  for (const [pattern, render] of DYNAMIC) {
+    const match = trimmed.match(pattern);
+    if (match) return render(match);
+  }
+
   // Nested "Color not found." style from product catalog helper
   const entityNotFound = trimmed.match(/^([A-Za-z ]+) not found\.?$/i);
   if (entityNotFound) {
@@ -345,9 +537,16 @@ export function translateOperatorMessage(
     return `${label} topilmadi.`;
   }
 
-  // class-validator default: "quantity must be a positive number"
-  const validationLike = trimmed.match(/^([a-zA-Z0-9_.]+)\s+(.+)$/);
-  if (validationLike && looksLikeEnglish(trimmed)) {
+  // class-validator default: "quantity must be a positive number". Only a
+  // property-shaped first token (lowercase start or a nested path) with a known
+  // constraint phrase qualifies; a service sentence such as "Allocation total
+  // must ..." must not become "Allocation: qiymat noto‘g‘ri".
+  const validationLike = trimmed.match(/^([a-z][a-zA-Z0-9_]*(?:\.[a-zA-Z0-9_]+)*)\s+(.+)$/);
+  if (
+    validationLike &&
+    looksLikeEnglish(trimmed) &&
+    VALIDATION_PHRASE_MAP.some(([pattern]) => pattern.test(validationLike[2]))
+  ) {
     return translateValidationConstraint(validationLike[1], validationLike[2]);
   }
 

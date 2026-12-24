@@ -13,6 +13,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { RequestContext } from '../identity/request-context/request-context.types';
 import { requireActiveFactoryId } from '../identity/request-context/request-context.utils';
+import type { A3PwService, PwSession } from '../identity/authorization/a3-pw.service';
 import {
   CreateFinishedProductReceiptDto,
   CreateMaterialReceiptDto,
@@ -51,11 +52,34 @@ export class WarehouseService {
     context: RequestContext,
     dto: CreateFinishedProductReceiptDto,
   ): Promise<FinishedProductReceiptResponse> {
+    return this.createFinishedProductReceiptInTransaction(context, dto);
+  }
+
+  /** Internal target entry point; the existing receipt algorithm owns the ledger and audit. */
+  async createFinishedProductReceiptTarget(
+    context: RequestContext,
+    dto: CreateFinishedProductReceiptDto,
+    policy: A3PwService,
+  ): Promise<FinishedProductReceiptResponse> {
+    return this.createFinishedProductReceiptInTransaction(context, dto, policy);
+  }
+
+  private async createFinishedProductReceiptInTransaction(
+    context: RequestContext,
+    dto: CreateFinishedProductReceiptDto,
+    policy?: A3PwService,
+  ): Promise<FinishedProductReceiptResponse> {
     const tenantId = context.tenantId;
     const factoryId = requireActiveFactoryId(context);
     const now = new Date();
 
-    const created = await this.prisma.$transaction(async (tx) => {
+    const execute = async (tx: Prisma.TransactionClient,
+      authorize?: (zoneId: string) => Promise<void>) => {
+      // A handoff-stage change must wait until this receipt commits. Read the
+      // stage under a factory row lock, before touching WIP or warehouse stock.
+      if (authorize) await tx.$queryRaw`SELECT "id" FROM "Factory"
+        WHERE "id" = ${factoryId} AND "tenantId" = ${tenantId}
+        AND "deletedAt" IS NULL FOR SHARE`;
       const [productVariant, handoffFactory, targetZone] = await Promise.all([
         tx.productVariant.findFirst({
           where: {
@@ -76,6 +100,13 @@ export class WarehouseService {
           warehouseZoneId: dto.warehouseZoneId,
         }),
       ]);
+
+      // An explicit or defaulted zone is only a lookup reference. Authorize its
+      // resolved warehouse before returning other business-resource details.
+      if (authorize) {
+        if (!targetZone) throw new NotFoundException('Ma’lumot topilmadi.');
+        await authorize(targetZone.id);
+      }
 
       if (!productVariant) {
         throw new NotFoundException('Product variant not found.');
@@ -255,7 +286,12 @@ export class WarehouseService {
         stock: stockResponse,
         stockMovement: stockMovementResponse,
       };
-    });
+    };
+
+    const created = policy
+      ? await policy.authorizedTransaction(context, (tx, session) =>
+          execute(tx, (zoneId) => policy.assertReceiptTarget(session, zoneId, tx).then(() => undefined)))
+      : await this.prisma.$transaction((tx) => execute(tx));
 
     return { data: created };
   }
@@ -264,13 +300,23 @@ export class WarehouseService {
     context: RequestContext,
     dto: CreateMaterialReceiptDto,
   ): Promise<MaterialReceiptResponse> {
+    return this.createMaterialReceiptInternal(context, dto);
+  }
+
+  async createMaterialReceiptTarget(context: RequestContext, dto: CreateMaterialReceiptDto,
+    policy: A3PwService): Promise<MaterialReceiptResponse> {
+    return this.createMaterialReceiptInternal(context, dto, policy);
+  }
+
+  private async createMaterialReceiptInternal(context: RequestContext,
+    dto: CreateMaterialReceiptDto, policy?: A3PwService): Promise<MaterialReceiptResponse> {
     const tenantId = context.tenantId;
     const factoryId = requireActiveFactoryId(context);
     const now = new Date();
     const quantity = this.parsePositiveDecimal(dto.quantity);
     const unit = dto.unit.trim();
 
-    const created = await this.prisma.$transaction(async (tx) => {
+    const execute = async (tx: Prisma.TransactionClient, session?: PwSession) => {
       const [material, targetZone] = await Promise.all([
         tx.material.findFirst({
           where: { id: dto.materialId, tenantId, deletedAt: null },
@@ -282,6 +328,12 @@ export class WarehouseService {
           warehouseZoneId: dto.warehouseZoneId,
         }),
       ]);
+
+      if (policy && session) {
+        if (!targetZone) throw new NotFoundException('Ma’lumot topilmadi.');
+        await policy.assertWarehouse(session, targetZone.warehouse.id,
+          'warehouse.material_receipt.create', tx);
+      }
 
       if (!material) {
         throw new NotFoundException('Material not found.');
@@ -409,7 +461,10 @@ export class WarehouseService {
         materialStock: materialStockResponse,
         stockMovement: stockMovementResponse,
       };
-    });
+    };
+
+    const created = policy ? await policy.authorizedTransaction(context, execute)
+      : await this.prisma.$transaction((tx) => execute(tx));
 
     return { data: created };
   }
@@ -418,6 +473,16 @@ export class WarehouseService {
     context: RequestContext,
     dto: CreateStockCorrectionDto,
   ): Promise<StockCorrectionResponse> {
+    return this.createStockCorrectionInternal(context, dto);
+  }
+
+  async createStockCorrectionTarget(context: RequestContext, dto: CreateStockCorrectionDto,
+    policy: A3PwService): Promise<StockCorrectionResponse> {
+    return this.createStockCorrectionInternal(context, dto, policy);
+  }
+
+  private async createStockCorrectionInternal(context: RequestContext,
+    dto: CreateStockCorrectionDto, policy?: A3PwService): Promise<StockCorrectionResponse> {
     const tenantId = context.tenantId;
     const factoryId = requireActiveFactoryId(context);
     const now = new Date();
@@ -447,7 +512,7 @@ export class WarehouseService {
         dto.newQuantity,
       );
 
-      const corrected = await this.prisma.$transaction(async (tx) => {
+      const execute = async (tx: Prisma.TransactionClient, session?: PwSession) => {
         const [productVariant, targetZone] = await Promise.all([
           tx.productVariant.findFirst({
             where: {
@@ -464,6 +529,12 @@ export class WarehouseService {
             warehouseZoneId: dto.warehouseZoneId,
           }),
         ]);
+
+        if (policy && session) {
+          if (!targetZone) throw new NotFoundException('Ma’lumot topilmadi.');
+          await policy.assertWarehouse(session, targetZone.warehouse.id,
+            'warehouse.correction.create', tx);
+        }
 
         if (!productVariant) {
           throw new NotFoundException('Product variant not found.');
@@ -564,14 +635,17 @@ export class WarehouseService {
           stock: stockResponse,
           stockMovement: stockMovementResponse,
         };
-      });
+      };
+
+      const corrected = policy ? await policy.authorizedTransaction(context, execute)
+        : await this.prisma.$transaction((tx) => execute(tx));
 
       return { data: corrected };
     }
 
     const newQuantity = this.parseNonNegativeDecimal(dto.newQuantity);
 
-    const corrected = await this.prisma.$transaction(async (tx) => {
+    const execute = async (tx: Prisma.TransactionClient, session?: PwSession) => {
       const [material, targetZone] = await Promise.all([
         tx.material.findFirst({
           where: { id: dto.materialId, tenantId, deletedAt: null },
@@ -583,6 +657,12 @@ export class WarehouseService {
           warehouseZoneId: dto.warehouseZoneId,
         }),
       ]);
+
+      if (policy && session) {
+        if (!targetZone) throw new NotFoundException('Ma’lumot topilmadi.');
+        await policy.assertWarehouse(session, targetZone.warehouse.id,
+          'warehouse.correction.create', tx);
+      }
 
       if (!material) {
         throw new NotFoundException('Material not found.');
@@ -680,7 +760,10 @@ export class WarehouseService {
         stock: materialStockResponse,
         stockMovement: stockMovementResponse,
       };
-    });
+    };
+
+    const corrected = policy ? await policy.authorizedTransaction(context, execute)
+      : await this.prisma.$transaction((tx) => execute(tx));
 
     return { data: corrected };
   }
@@ -768,6 +851,16 @@ export class WarehouseService {
     context: RequestContext,
     dto: UpsertLowStockThresholdDto,
   ): Promise<{ data: LowStockThresholdResponse }> {
+    return this.upsertLowStockThresholdInternal(context, dto);
+  }
+
+  async upsertLowStockThresholdTarget(context: RequestContext,
+    dto: UpsertLowStockThresholdDto, policy: A3PwService): Promise<{ data: LowStockThresholdResponse }> {
+    return this.upsertLowStockThresholdInternal(context, dto, policy);
+  }
+
+  private async upsertLowStockThresholdInternal(context: RequestContext,
+    dto: UpsertLowStockThresholdDto, policy?: A3PwService): Promise<{ data: LowStockThresholdResponse }> {
     const tenantId = context.tenantId;
     const factoryId = requireActiveFactoryId(context);
     const quantity = new Prisma.Decimal(dto.quantity);
@@ -776,7 +869,9 @@ export class WarehouseService {
       throw new BadRequestException('Threshold quantity must be zero or positive.');
     }
 
-    const result = await this.prisma.$transaction(async (tx) => {
+    const execute = async (tx: Prisma.TransactionClient, session?: PwSession) => {
+      if (policy && session) await policy.assertWarehouse(session, dto.warehouseId,
+        'warehouse.threshold.manage', tx);
       const warehouse = await tx.warehouse.findFirst({
         where: {
           id: dto.warehouseId,
@@ -846,7 +941,10 @@ export class WarehouseService {
       });
 
       return response;
-    });
+    };
+
+    const result = policy ? await policy.authorizedTransaction(context, execute)
+      : await this.prisma.$transaction((tx) => execute(tx));
 
     return { data: result };
   }

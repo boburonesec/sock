@@ -21,6 +21,16 @@ export interface AuthMeResponse {
     accessibleFactories: AccessibleFactoryResponse[];
     roles: string[];
     permissions: string[];
+    accessV2?: {
+      schemaVersion: 2;
+      authorizationRevision: string;
+      mode: 'LEGACY' | 'SHADOW';
+      activeFactoryId: string | null;
+      roles: { id: string; name: string }[];
+      capabilities: string[];
+      scopeSummary: { partial: boolean; kinds: string[] };
+      minimumClientContract: 2;
+    };
   };
 }
 

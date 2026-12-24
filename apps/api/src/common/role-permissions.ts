@@ -1,7 +1,9 @@
 /**
- * Default tenant role → permission matrix.
- * Keep platform-admin bootstrap and seed in sync via this module.
+ * Code-owned V1 permission catalogue and new-tenant role templates.
+ * Bump the version and review the A0 fixture whenever keys change. Existing
+ * tenant RolePermission rows are never synchronized from these templates.
  */
+export const PERMISSION_CATALOG_VERSION = 1;
 export const PERMISSION_DEFINITIONS = [
   'dashboard.view',
   'production.view',
