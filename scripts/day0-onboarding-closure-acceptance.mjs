@@ -131,6 +131,16 @@ function trackRequests(page) {
   };
 }
 
+// A drawer resets its React Hook Form in an effect that runs just after it opens.
+// Recent Chromium lets Playwright edit a field inside that ~20 ms window, and the
+// reset then discards the edit. Two frames guarantee the effect has run.
+async function drawerReady(drawer) {
+  await drawer.waitFor();
+  await drawer.evaluate(() => new Promise((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 0)));
+  }));
+}
+
 async function openAs(browser, viewport, email) {
   const context = await browser.newContext({ viewport });
   const page = await context.newPage();
@@ -473,6 +483,7 @@ async function payrollScenario(run, browser, viewport, fx) {
     await page.goto(`${WEB}/finance/payroll`, { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "Yangi davr", exact: true }).click();
     const drawer = page.getByRole("dialog", { name: "Ish haqi davri yaratish" });
+    await drawerReady(drawer);
     await drawer.locator("#payrollMonth").fill(monthValue);
     const created = mutation(page, "/finance/payroll-periods");
     await drawer.getByRole("button", { name: "Davr yaratish", exact: true }).click();
@@ -544,6 +555,7 @@ async function payrollScenario(run, browser, viewport, fx) {
     check(run, "Accountant has no approval action", (await page.getByRole("button", { name: "Manager tasdiqlaydi", exact: true }).count()) === 0);
     await payButton.click();
     const drawer = page.getByRole("dialog", { name: "Ish haqi to‘lovi" });
+    await drawerReady(drawer);
     const itemSelect = drawer.locator("#payrollItem");
     const optionValue = await itemSelect.locator("option", { hasText: employeeName }).getAttribute("value");
     await itemSelect.selectOption(optionValue);
@@ -608,6 +620,7 @@ async function supplierScenario(run, browser, viewport, fx) {
     await page.goto(`${WEB}/finance/suppliers`, { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "Yangi yetkazib beruvchi", exact: true }).click();
     const formDrawer = page.getByRole("dialog", { name: "Yetkazib beruvchi qo‘shish" });
+    await drawerReady(formDrawer);
     await formDrawer.locator("#supplierName").fill(supplierName);
     const createdSupplier = mutation(page, "/supplier/suppliers");
     await formDrawer.getByRole("button", { name: "Yetkazib beruvchi yaratish", exact: true }).click();
@@ -660,6 +673,7 @@ async function supplierScenario(run, browser, viewport, fx) {
 
     await workspace.getByRole("button", { name: "To‘lov kiritish", exact: true }).click();
     const paymentDrawer = page.getByRole("dialog", { name: "Yetkazib beruvchi to‘lovi" });
+    await drawerReady(paymentDrawer);
     await paymentDrawer.locator("#supplierPaymentAmount").fill(String(PAYMENT));
     const allocationPurchase = paymentDrawer.locator('select[id^="supplierPaymentPurchase-"]');
     const purchaseOption = await allocationPurchase.locator("option", { hasText: purchaseNumber }).getAttribute("value");

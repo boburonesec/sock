@@ -68,6 +68,6 @@
     "bootstrap:platform-admin": "pnpm --filter @paypoq/api bootstrap:platform-admin"
   },
   "devDependencies": {
-    "playwright": "1.51.1"
+    "playwright": "1.55.1"
   }
 }

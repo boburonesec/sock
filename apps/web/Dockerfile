@@ -16,6 +16,7 @@ COPY apps/web/package.json apps/web/package.json
 COPY apps/bot/package.json apps/bot/package.json
 COPY apps/mobile/package.json apps/mobile/package.json
 COPY packages/shared/package.json packages/shared/package.json
+COPY patches ./patches
 RUN pnpm install --frozen-lockfile
 
 FROM deps AS build

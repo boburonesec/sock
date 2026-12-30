@@ -31,7 +31,7 @@ const EMPTY_EMPLOYEE_IDS: string[] = [];
 const createBatchSchema = z.object({
   productVariantId: z.string().min(1, "Mahsulot varianti tanlanishi kerak."),
   quantity: z.coerce
-    .number({ invalid_type_error: "Miqdor son bo‘lishi kerak." })
+    .number<number>({ error: "Miqdor son bo‘lishi kerak." })
     .int("Miqdor butun son bo‘lishi kerak.")
     .positive("Miqdor 0 dan katta bo‘lishi kerak."),
   note: z
@@ -47,7 +47,7 @@ const moveStageSchema = z
     destinationStageId: z.string().min(1, "Yakuniy bosqich tanlanishi kerak."),
     productVariantId: z.string().min(1, "Mahsulot varianti tanlanishi kerak."),
     quantity: z.coerce
-      .number({ invalid_type_error: "Miqdor son bo‘lishi kerak." })
+      .number<number>({ error: "Miqdor son bo‘lishi kerak." })
       .int("Miqdor butun son bo‘lishi kerak.")
       .positive("Miqdor 0 dan katta bo‘lishi kerak."),
     employeeIds: z
@@ -57,7 +57,7 @@ const moveStageSchema = z
     workerQuantities: z.record(
       z.string(),
       z.coerce
-        .number({ invalid_type_error: "Miqdor son bo‘lishi kerak." })
+        .number<number>({ error: "Miqdor son bo‘lishi kerak." })
         .int("Butun son bo‘lishi kerak.")
         .positive("Kamida 1 dona."),
     ),
@@ -97,7 +97,7 @@ const workerActivitySchema = z.object({
   stageId: z.string().min(1, "Bosqich tanlanishi kerak."),
   productVariantId: z.string().min(1, "Mahsulot varianti tanlanishi kerak."),
   quantity: z.coerce
-    .number({ invalid_type_error: "Miqdor son bo‘lishi kerak." })
+    .number<number>({ error: "Miqdor son bo‘lishi kerak." })
     .int("Miqdor butun son bo‘lishi kerak.")
     .positive("Miqdor 0 dan katta bo‘lishi kerak."),
   note: z
@@ -112,7 +112,7 @@ const defectSchema = z.object({
   stageId: z.string().optional(),
   productVariantId: z.string().optional(),
   quantity: z.coerce
-    .number({ invalid_type_error: "Miqdor son bo‘lishi kerak." })
+    .number<number>({ error: "Miqdor son bo‘lishi kerak." })
     .int("Miqdor butun son bo‘lishi kerak.")
     .positive("Miqdor 0 dan katta bo‘lishi kerak."),
   reason: z
@@ -124,7 +124,7 @@ const defectSchema = z.object({
 const finishedProductReceiptSchema = z.object({
   productVariantId: z.string().min(1, "Mahsulot varianti tanlanishi kerak."),
   quantity: z.coerce
-    .number({ invalid_type_error: "Miqdor son bo‘lishi kerak." })
+    .number<number>({ error: "Miqdor son bo‘lishi kerak." })
     .int("Miqdor butun son bo‘lishi kerak.")
     .positive("Miqdor 0 dan katta bo‘lishi kerak."),
   warehouseZoneId: z.string().optional(),
@@ -210,7 +210,7 @@ function CreateBatchForm({
     handleSubmit,
     formState: { errors },
     reset,
-  } = useForm<CreateBatchValues>({
+  } = useForm<z.input<typeof createBatchSchema>, unknown, CreateBatchValues>({
     resolver: zodResolver(createBatchSchema),
     defaultValues: {
       productVariantId: "",
@@ -358,7 +358,7 @@ function MoveStageForm({
     setValue,
     setError,
     clearErrors,
-  } = useForm<MoveStageValues>({
+  } = useForm<z.input<typeof moveStageSchema>, unknown, MoveStageValues>({
     resolver: zodResolver(moveStageSchema),
     defaultValues: {
       sourceStageId: "",
@@ -872,7 +872,7 @@ function WorkerActivityForm({
     reset,
     watch,
     setValue,
-  } = useForm<WorkerActivityValues>({
+  } = useForm<z.input<typeof workerActivitySchema>, unknown, WorkerActivityValues>({
     resolver: zodResolver(workerActivitySchema),
     defaultValues: {
       employeeId: "",
@@ -1111,7 +1111,7 @@ function DefectForm({
     handleSubmit,
     formState: { errors },
     reset,
-  } = useForm<DefectValues>({
+  } = useForm<z.input<typeof defectSchema>, unknown, DefectValues>({
     resolver: zodResolver(defectSchema),
     defaultValues: {
       employeeId: "",
@@ -1270,7 +1270,7 @@ function FinishedProductReceiptForm({
     handleSubmit,
     formState: { errors },
     reset,
-  } = useForm<FinishedProductReceiptValues>({
+  } = useForm<z.input<typeof finishedProductReceiptSchema>, unknown, FinishedProductReceiptValues>({
     resolver: zodResolver(finishedProductReceiptSchema),
     defaultValues: {
       productVariantId: "",
