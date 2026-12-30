@@ -29,9 +29,9 @@ const employeeFormSchema = z.object({
   email: z.string().trim().optional(),
   password: z.string().optional(),
   roleName: z.string().optional(),
-  monthlySalaryAmount: z.coerce.number().min(0).optional(),
+  monthlySalaryAmount: z.coerce.number<number>().min(0).optional(),
 }).superRefine((value, ctx) => {
-  if (value.workProfile === "STAGE_WORKER" && value.stageIds.length === 0) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["stageIds"], message: "Kamida bitta bosqich tanlang." });
+  if (value.workProfile === "STAGE_WORKER" && value.stageIds.length === 0) ctx.addIssue({ code: "custom", path: ["stageIds"], message: "Kamida bitta bosqich tanlang." });
 });
 
 export type EmployeeFormValues = z.infer<typeof employeeFormSchema>;

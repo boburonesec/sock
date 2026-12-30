@@ -1,0 +1,15 @@
+diff --git a/src/Assets.js b/src/Assets.js
+index 0870a4c62c7ef9e7fb3a93c0bed74aa8ea5a765e..a810c428d79858247d9cf2ecfddf403294755dd4 100644
+--- a/src/Assets.js
++++ b/src/Assets.js
+@@ -169,7 +169,9 @@ async function getAssetData(
+   const assetInfo = await getAbsoluteAssetInfo(assetPath, platform);
+   const isImageInput = assetInfo.files[0].includes(".zip/")
+     ? _fs.default.readFileSync(assetInfo.files[0])
+-    : assetInfo.files[0];
++    : isImage
++      ? _fs.default.readFileSync(assetInfo.files[0])
++      : null;
+   const dimensions = isImage ? (0, _imageSize.default)(isImageInput) : null;
+   const scale = assetInfo.scales[0];
+   const assetData = {

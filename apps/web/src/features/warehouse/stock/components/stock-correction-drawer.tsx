@@ -21,7 +21,7 @@ import { formatWarehouseZoneName } from "@/lib/status-labels";
 const stockCorrectionSchema = z
   .object({
     itemType: z.enum(["PRODUCT", "MATERIAL"], {
-      required_error: "Item turi tanlanishi kerak.",
+      error: "Item turi tanlanishi kerak.",
     }),
     productVariantId: z.string().optional(),
     materialId: z.string().optional(),
@@ -41,7 +41,7 @@ const stockCorrectionSchema = z
   .superRefine((values, ctx) => {
     if (values.itemType === "PRODUCT" && !values.productVariantId) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["productVariantId"],
         message: "Mahsulot varianti tanlanishi kerak.",
       });
@@ -49,7 +49,7 @@ const stockCorrectionSchema = z
 
     if (values.itemType === "MATERIAL" && !values.materialId) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         path: ["materialId"],
         message: "Material tanlanishi kerak.",
       });

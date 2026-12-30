@@ -19,7 +19,7 @@ import { productApi } from "@/lib/api/product";
 const orderItemSchema = z.object({
   productVariantId: z.string().min(1, "Mahsulot varianti tanlanishi shart."),
   quantity: z.coerce
-    .number({ invalid_type_error: "Miqdor raqam bo‘lishi kerak." })
+    .number<number>({ error: "Miqdor raqam bo‘lishi kerak." })
     .int("Miqdor butun son bo‘lishi kerak.")
     .min(1, "Miqdor 1 dan katta bo‘lishi kerak."),
   unitPrice: z
