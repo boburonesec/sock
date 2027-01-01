@@ -139,6 +139,23 @@ docker compose --env-file .env.docker up -d api   # healthcheck = readiness
 docker compose --env-file .env.docker up -d web bot
 ```
 
+### 3.2.0 Demo database, without a computer
+
+Only for the hosted **demo** (Neon database, Render services). A pilot follows
+§3.1–3.2 above.
+
+1. Merge the accepted pull request into `main`. If it ships a migration, the new
+   API refuses to start and the previous build stays live until step 4.
+2. In Neon, create a branch of the demo database: that is the backup.
+3. GitHub → Actions → **Migrate demo database** → Run workflow on `main`. Run
+   `status` first, then `migrate` with the backup box ticked. It refuses a commit
+   whose CI is not green.
+4. In Render, deploy the latest commit of `paypoq-api` again, and check
+   `GET /health/readiness`.
+
+The connection URI is the secret `DEMO_DATABASE_URL` of the GitHub environment
+`demo`, which only `main` can use. Never put a pilot or production database there.
+
 ### 3.2.1 Failed release migration
 
 `prisma migrate deploy` exits non-zero (P3018) and records the migration as
