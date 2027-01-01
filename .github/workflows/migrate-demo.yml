@@ -1,0 +1,88 @@
+name: Migrate demo database
+
+# Lets the owner run the explicit migration step of a release (runbook §2, rule 3)
+# for the DEMO database without a computer. It never runs on its own: only by
+# hand, only from `main`, only for a commit whose CI is green. It is not a
+# production release path: a pilot follows docs/RELEASE_RUNBOOK_V1.md.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "status: only look. migrate: apply pending migrations."
+        type: choice
+        options: [status, migrate]
+        default: status
+      backup_confirmed:
+        description: "I made a backup branch of the demo database in Neon (needed for migrate)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  checks: read
+
+concurrency:
+  group: migrate-demo
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    name: Demo database
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: demo
+    steps:
+      - name: Check the request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTION: ${{ inputs.action }}
+          BACKUP_CONFIRMED: ${{ inputs.backup_confirmed }}
+        run: |
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "::error::Run this from main, not from $GITHUB_REF_NAME."
+            exit 1
+          fi
+          if [[ "$ACTION" == "migrate" && "$BACKUP_CONFIRMED" != "true" ]]; then
+            echo "::error::Make a backup branch in Neon first, then tick the box."
+            exit 1
+          fi
+          if [[ "$ACTION" == "migrate" ]]; then
+            for check in "Build + API smoke" "Production hardening acceptance" "Pilot browser acceptance (Chromium + WebKit)"; do
+              result=$(gh api --method GET "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs" \
+                -f check_name="$check" -f filter=latest --jq '.check_runs[0].conclusion // "missing"')
+              echo "$check: $result"
+              if [[ "$result" != "success" ]]; then
+                echo "::error::CI is not green for this commit ($check: $result)."
+                exit 1
+              fi
+            done
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.7.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      # No database secret here: dependency scripts must not see it.
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Show migration status
+        env:
+          DATABASE_URL: ${{ secrets.DEMO_DATABASE_URL }}
+        run: bash scripts/demo-migration.sh status
+
+      - name: Apply migrations
+        if: inputs.action == 'migrate'
+        env:
+          DATABASE_URL: ${{ secrets.DEMO_DATABASE_URL }}
+        run: bash scripts/demo-migration.sh migrate
